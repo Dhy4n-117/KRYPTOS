@@ -15,6 +15,16 @@
 
 ## ⚡ Features
 
+### 🛡️ Modern Authenticated Encryption (Phase 1)
+- **AES-256-GCM (Web Crypto API)** & **ChaCha20-Poly1305 (RFC 8439 pure JS)** authenticated encryption
+- **PBKDF2-HMAC-SHA256** key derivation (10k to 1,000,000 iterations) with live entropy strength meter & CSPRNG passphrase generator
+- **KRYPTOS v1 Envelopes (`KRYPTOS1:...`)** — self-describing format with header bound as AAD for tamper detection
+- **OpenSSL Compatibility** — encrypt & decrypt `openssl enc -aes-256-cbc -pbkdf2` (`Salted__`) payloads + legacy MD5 KDF decryption
+- **Local Binary File Vault** — encrypt/decrypt any file in-browser with the original filename sealed inside the AEAD ciphertext
+- **Expert / Raw Mode** — AES-GCM, AES-CBC, AES-CTR & ChaCha20-Poly1305 with explicit hex keys, nonces/IVs, and AAD
+- **Verified with Test Vectors** — run `node tests/crypto.test.js` (RFC 8439 + OpenSSL CLI interop)
+- See [ROADMAP.md](ROADMAP.md) for the full 6-phase modern cryptography plan.
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|
