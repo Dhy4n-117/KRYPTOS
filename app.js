@@ -706,6 +706,296 @@
     showToast('Downloaded Brute Force results', 'success');
   });
 
+  // ===== MODERN CRYPTO WORKBENCH (PHASE 1) =====
+  if (typeof ModernCrypto !== 'undefined' && $('section-modern')) {
+    let mcIsEncrypt = true;
+    let mcSelectedFile = null;
+
+    // Mode tabs (Passphrase Vault / File Vault / Expert Raw)
+    document.querySelectorAll('#mc-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mc-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.mc-pane').forEach(p => p.classList.remove('active'));
+        $('mc-pane-' + btn.dataset.mcMode)?.classList.add('active');
+      });
+    });
+
+    // Helper: update char counts & live envelope inspection
+    const mcInput = $('mc-input');
+    const mcOutput = $('mc-output');
+    function updateMcCounts() {
+      $('mc-input-count').textContent = mcInput.value.length + ' chars';
+      $('mc-output-count').textContent = mcOutput.value.length + ' chars';
+    }
+    function renderMcMeta(info, isVerified) {
+      const card = $('mc-meta-card');
+      if (!info || info.error) { card.style.display = 'none'; return; }
+      card.style.display = 'flex';
+      $('mc-meta-title').textContent = info.format || info.type || 'Envelope Metadata';
+      const badge = $('mc-meta-badge');
+      if (isVerified === true || info.aadBound) {
+        badge.textContent = isVerified === true ? '✅ AUTH TAG VERIFIED' : '🛡️ AEAD HEADER BOUND';
+        badge.className = 'algo-badge verified';
+      } else if (info.tagBits === 0 || info.tagBytes === 0) {
+        badge.textContent = '⚠️ CBC (UNAUTHENTICATED)';
+        badge.className = 'algo-badge warn';
+      } else {
+        badge.textContent = '🔍 INSPECTED';
+        badge.className = 'algo-badge';
+      }
+      const tags = [];
+      if (info.algo) tags.push(`Cipher: ${info.algo}`);
+      if (info.kdf) tags.push(`KDF: ${info.kdf}`);
+      if (info.iterations && !String(info.kdf || '').includes('iter')) tags.push(`Iter: ${info.iterations.toLocaleString()}`);
+      if (info.salt || info.saltHex) tags.push(`Salt: ${(info.salt || info.saltHex).slice(0, 16)}…`);
+      if (info.nonce || info.nonceHex) tags.push(`Nonce/IV: ${(info.nonce || info.nonceHex).slice(0, 16)}…`);
+      if (info.ciphertextBytes != null) tags.push(`Payload: ${info.ciphertextBytes} B`);
+      $('mc-meta-tags').innerHTML = tags.map(t => `<span class="meta-tag">${escapeHtml(t)}</span>`).join('');
+    }
+
+    mcInput.addEventListener('input', () => {
+      updateMcCounts();
+      const info = ModernCrypto.inspectEnvelope(mcInput.value);
+      if (info && !info.error) {
+        renderMcMeta(info, null);
+        // Auto-switch to Decrypt when user pastes an envelope
+        if (mcIsEncrypt) {
+          mcIsEncrypt = false;
+          $('mc-dec-btn').classList.add('active');
+          $('mc-enc-btn').classList.remove('active');
+          $('mc-process-btn').querySelector('.process-text').textContent = 'DECRYPT';
+        }
+      }
+    });
+
+    // Passphrase strength meter & controls
+    const mcPwd = $('mc-password');
+    function updateStrength() {
+      const s = ModernCrypto.estimatePassphraseStrength(mcPwd.value);
+      const bar = $('mc-strength-bar');
+      bar.style.width = s.percent + '%';
+      bar.className = 'mc-strength-bar ' + s.level;
+      $('mc-strength-label').textContent = s.bits ? `${s.label} (~${s.bits} bits)` : 'Enter passphrase';
+    }
+    mcPwd.addEventListener('input', updateStrength);
+
+    $('mc-toggle-pwd').addEventListener('click', () => {
+      mcPwd.type = mcPwd.type === 'password' ? 'text' : 'password';
+    });
+    $('mc-gen-pwd').addEventListener('click', () => {
+      mcPwd.value = ModernCrypto.generatePassphrase(5);
+      mcPwd.type = 'text';
+      updateStrength();
+      showToast('Generated CSPRNG passphrase', 'info');
+    });
+
+    // Direction toggle
+    $('mc-enc-btn').addEventListener('click', () => {
+      mcIsEncrypt = true;
+      $('mc-enc-btn').classList.add('active');
+      $('mc-dec-btn').classList.remove('active');
+      $('mc-process-btn').querySelector('.process-text').textContent = 'ENCRYPT';
+    });
+    $('mc-dec-btn').addEventListener('click', () => {
+      mcIsEncrypt = false;
+      $('mc-dec-btn').classList.add('active');
+      $('mc-enc-btn').classList.remove('active');
+      $('mc-process-btn').querySelector('.process-text').textContent = 'DECRYPT';
+    });
+
+    // Process (Encrypt / Decrypt text envelope)
+    async function runModernText() {
+      const text = mcInput.value;
+      const pwd = mcPwd.value;
+      if (!text) { showToast('Enter input text or ciphertext first', 'error'); return; }
+      if (!pwd) { showToast('Enter a passphrase first', 'error'); return; }
+      const btn = $('mc-process-btn');
+      btn.disabled = true;
+      const algo = $('mc-algo').value;
+      const iterations = parseInt($('mc-iter').value, 10);
+      const aad = $('mc-aad').value;
+      try {
+        const res = mcIsEncrypt
+          ? await ModernCrypto.encryptText(text, pwd, { algo, iterations, aad })
+          : await ModernCrypto.decryptText(text, pwd, { aad });
+        mcOutput.value = res.output;
+        updateMcCounts();
+        renderMcMeta(res.meta, res.meta.verified);
+        addHistory(res.meta.algo.toUpperCase(), mcIsEncrypt ? 'Encrypt' : 'Decrypt', text.slice(0, 60), res.output.slice(0, 60));
+        showToast(mcIsEncrypt ? 'Encrypted with ' + res.meta.algo.toUpperCase() : 'Decrypted & verified!', 'success');
+      } catch (e) {
+        showToast(e.message || 'Cryptographic operation failed', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    $('mc-process-btn').addEventListener('click', runModernText);
+
+    $('mc-swap-btn').addEventListener('click', () => {
+      const tmp = mcInput.value;
+      mcInput.value = mcOutput.value;
+      mcOutput.value = tmp;
+      mcIsEncrypt = !mcIsEncrypt;
+      $('mc-enc-btn').classList.toggle('active', mcIsEncrypt);
+      $('mc-dec-btn').classList.toggle('active', !mcIsEncrypt);
+      $('mc-process-btn').querySelector('.process-text').textContent = mcIsEncrypt ? 'ENCRYPT' : 'DECRYPT';
+      updateMcCounts();
+    });
+
+    $('mc-paste-btn').addEventListener('click', async () => {
+      try { mcInput.value = await navigator.clipboard.readText(); mcInput.dispatchEvent(new Event('input')); showToast('Pasted!', 'info'); }
+      catch { showToast('Clipboard access denied', 'error'); }
+    });
+    $('mc-copy-btn').addEventListener('click', () => {
+      if (!mcOutput.value) return;
+      navigator.clipboard.writeText(mcOutput.value);
+      showToast('Copied to clipboard!', 'success');
+    });
+    $('mc-download-btn').addEventListener('click', () => {
+      if (!mcOutput.value) return;
+      const blob = new Blob([mcOutput.value], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = mcIsEncrypt ? 'kryptos_envelope.txt' : 'kryptos_decrypted.txt';
+      a.click();
+      showToast('Downloaded!', 'success');
+    });
+
+    // ===== FILE VAULT =====
+    const dropzone = $('mc-file-dropzone');
+    const fileInput = $('mc-file-input');
+    const fileStatus = $('mc-file-status');
+    function selectMcFile(file) {
+      if (!file) return;
+      mcSelectedFile = file;
+      const kb = (file.size / 1024).toFixed(1);
+      const isKryptos = file.name.toLowerCase().endsWith('.kryptos');
+      const badge = $('mc-file-selected');
+      badge.style.display = 'inline-flex';
+      badge.textContent = `${isKryptos ? '🔐' : '📄'} ${file.name} (${kb} KB)${isKryptos ? ' — KRYPTOS Encrypted File' : ''}`;
+      fileStatus.textContent = '';
+      fileStatus.className = 'mc-file-status';
+    }
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => selectMcFile(fileInput.files[0]));
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('drag-over');
+      selectMcFile(e.dataTransfer.files[0]);
+    });
+
+    $('mc-file-toggle-pwd').addEventListener('click', () => {
+      const el = $('mc-file-password');
+      el.type = el.type === 'password' ? 'text' : 'password';
+    });
+    $('mc-file-gen-pwd').addEventListener('click', () => {
+      const el = $('mc-file-password');
+      el.value = ModernCrypto.generatePassphrase(5);
+      el.type = 'text';
+      showToast('Generated CSPRNG file passphrase', 'info');
+    });
+
+    function triggerDownload(bytes, filename) {
+      const blob = new Blob([bytes], { type: 'application/octet-stream' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+
+    $('mc-file-enc-btn').addEventListener('click', async () => {
+      if (!mcSelectedFile) { showToast('Select or drop a file first', 'error'); return; }
+      const pwd = $('mc-file-password').value;
+      if (!pwd) { showToast('Enter a passphrase first', 'error'); return; }
+      fileStatus.textContent = 'Deriving key & encrypting file locally...';
+      fileStatus.className = 'mc-file-status';
+      try {
+        const buf = new Uint8Array(await mcSelectedFile.arrayBuffer());
+        const algo = $('mc-file-algo').value;
+        const iterations = parseInt($('mc-file-iter').value, 10);
+        const res = await ModernCrypto.encryptFileBytes(buf, mcSelectedFile.name, pwd, { algo, iterations });
+        triggerDownload(res.bytes, res.suggestedName);
+        fileStatus.textContent = `✅ Encrypted "${mcSelectedFile.name}" (${res.meta.originalSize.toLocaleString()} B → ${res.meta.encryptedSize.toLocaleString()} B) with ${algo.toUpperCase()}.`;
+        fileStatus.className = 'mc-file-status ok';
+        showToast('File encrypted & downloaded!', 'success');
+      } catch (e) {
+        fileStatus.textContent = '❌ ' + e.message;
+        fileStatus.className = 'mc-file-status err';
+        showToast(e.message, 'error');
+      }
+    });
+
+    $('mc-file-dec-btn').addEventListener('click', async () => {
+      if (!mcSelectedFile) { showToast('Select or drop a .kryptos file first', 'error'); return; }
+      const pwd = $('mc-file-password').value;
+      if (!pwd) { showToast('Enter the file passphrase first', 'error'); return; }
+      fileStatus.textContent = 'Deriving key & verifying auth tag...';
+      fileStatus.className = 'mc-file-status';
+      try {
+        const buf = new Uint8Array(await mcSelectedFile.arrayBuffer());
+        const res = await ModernCrypto.decryptFileBytes(buf, pwd);
+        triggerDownload(res.bytes, res.filename);
+        fileStatus.textContent = `✅ Authenticated & restored "${res.filename}" (${res.meta.decryptedSize.toLocaleString()} B, ${res.meta.algo.toUpperCase()}).`;
+        fileStatus.className = 'mc-file-status ok';
+        showToast(`Restored ${res.filename}!`, 'success');
+      } catch (e) {
+        fileStatus.textContent = '❌ ' + e.message;
+        fileStatus.className = 'mc-file-status err';
+        showToast(e.message, 'error');
+      }
+    });
+
+    // ===== EXPERT / RAW MODE =====
+    $('mc-raw-gen-key').addEventListener('click', () => {
+      $('mc-raw-key').value = ModernCrypto.generateHexKey(32);
+      showToast('Generated 256-bit random hex key', 'info');
+    });
+    $('mc-raw-gen-nonce').addEventListener('click', () => {
+      const algo = $('mc-raw-algo').value;
+      const len = (algo === 'aes-cbc' || algo === 'aes-ctr') ? 16 : 12;
+      $('mc-raw-nonce').value = ModernCrypto.generateHexKey(len);
+      showToast(`Generated ${len}-byte random ${len === 12 ? 'nonce' : 'IV'}`, 'info');
+    });
+    $('mc-raw-enc-btn').addEventListener('click', async () => {
+      try {
+        const out = await ModernCrypto.rawEncrypt({
+          algo: $('mc-raw-algo').value,
+          keyHex: $('mc-raw-key').value.trim(),
+          nonceHex: $('mc-raw-nonce').value.trim(),
+          plaintext: $('mc-raw-input').value,
+          aad: $('mc-raw-aad').value,
+          outputFormat: $('mc-raw-format').value
+        });
+        $('mc-raw-output').value = out;
+        showToast('Raw encryption complete!', 'success');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+    $('mc-raw-dec-btn').addEventListener('click', async () => {
+      try {
+        const out = await ModernCrypto.rawDecrypt({
+          algo: $('mc-raw-algo').value,
+          keyHex: $('mc-raw-key').value.trim(),
+          nonceHex: $('mc-raw-nonce').value.trim(),
+          ciphertext: $('mc-raw-input').value.trim(),
+          aad: $('mc-raw-aad').value,
+          inputFormat: $('mc-raw-format').value
+        });
+        $('mc-raw-output').value = out;
+        showToast('Raw decryption complete!', 'success');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+    $('mc-raw-copy-btn').addEventListener('click', () => {
+      if ($('mc-raw-output').value) {
+        navigator.clipboard.writeText($('mc-raw-output').value);
+        showToast('Copied!', 'success');
+      }
+    });
+  }
+
   // ===== INIT =====
   initMatrix();
   initParticles();

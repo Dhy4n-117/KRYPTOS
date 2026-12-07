@@ -54,6 +54,10 @@
                     <span class="nav-icon">🔐</span>
                     <span class="nav-label">Ciphers</span>
                 </button>
+                <button class="nav-btn" data-section="modern" id="nav-modern">
+                    <span class="nav-icon">🛡️</span>
+                    <span class="nav-label">Modern</span>
+                </button>
                 <button class="nav-btn" data-section="analysis" id="nav-analysis">
                     <span class="nav-icon">📊</span>
                     <span class="nav-label">Analysis</span>
@@ -178,6 +182,239 @@
                     <span class="meta-tag" id="algo-info-security">🔓 Low Security</span>
                     <span class="meta-tag" id="algo-info-type">📝 Substitution</span>
                     <span class="meta-tag" id="algo-info-key">🔑 Shift Key</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== MODERN CRYPTO SECTION ==================== -->
+        <section id="section-modern" class="section">
+            <div class="bf-header">
+                <h2>🛡️ Modern Authenticated Encryption</h2>
+                <p class="bf-subtitle">Production-grade AES-256-GCM, ChaCha20-Poly1305 (RFC 8439), OpenSSL CBC &amp; local binary file vault — 100% client-side</p>
+            </div>
+
+            <!-- Sub-mode selector -->
+            <div class="cipher-categories" id="mc-mode-tabs">
+                <button class="cat-btn active" data-mc-mode="text">
+                    <span class="cat-icon">🔒</span>
+                    <span>Passphrase Vault</span>
+                </button>
+                <button class="cat-btn" data-mc-mode="file">
+                    <span class="cat-icon">📁</span>
+                    <span>File Vault</span>
+                </button>
+                <button class="cat-btn" data-mc-mode="raw">
+                    <span class="cat-icon">⚙️</span>
+                    <span>Expert / Raw</span>
+                </button>
+            </div>
+
+            <!-- ===== MODE 1: PASSPHRASE VAULT (TEXT) ===== -->
+            <div class="mc-pane active" id="mc-pane-text">
+                <div class="mc-config-bar">
+                    <div class="key-input-group">
+                        <label for="mc-algo">Algorithm</label>
+                        <select id="mc-algo">
+                            <option value="aes-256-gcm" selected>AES-256-GCM (AEAD · Recommended)</option>
+                            <option value="chacha20-poly1305">ChaCha20-Poly1305 (RFC 8439 AEAD)</option>
+                            <option value="openssl-aes-256-cbc">OpenSSL AES-256-CBC (Salted__)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="mc-iter">PBKDF2 Iterations</label>
+                        <select id="mc-iter">
+                            <option value="10000">10,000 (OpenSSL Default)</option>
+                            <option value="100000">100,000 (Fast)</option>
+                            <option value="310000" selected>310,000 (OWASP Standard)</option>
+                            <option value="600000">600,000 (High Security)</option>
+                            <option value="1000000">1,000,000 (Paranoid)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group mc-pass-group">
+                        <label for="mc-password">Passphrase</label>
+                        <div class="mc-input-row">
+                            <input type="password" id="mc-password" placeholder="Enter strong passphrase..." autocomplete="off" spellcheck="false">
+                            <button type="button" id="mc-toggle-pwd" class="mini-btn" title="Show / Hide Passphrase">👁️</button>
+                            <button type="button" id="mc-gen-pwd" class="mini-btn" title="Generate CSPRNG Passphrase">🎲</button>
+                        </div>
+                        <div class="mc-strength-wrap">
+                            <div class="mc-strength-track"><div class="mc-strength-bar" id="mc-strength-bar"></div></div>
+                            <span class="mc-strength-label" id="mc-strength-label">Enter passphrase</span>
+                        </div>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="mc-aad">Optional AAD (Authenticated Metadata)</label>
+                        <input type="text" id="mc-aad" placeholder="e.g. user-id:42 (bound to auth tag)" spellcheck="false">
+                    </div>
+                </div>
+
+                <div class="workbench">
+                    <div class="workbench-panel">
+                        <div class="panel-header">
+                            <h3><span class="header-dot"></span>Input</h3>
+                            <div class="panel-actions">
+                                <button id="mc-paste-btn" class="mini-btn" title="Paste from clipboard">📋</button>
+                                <span class="char-count" id="mc-input-count">0 chars</span>
+                            </div>
+                        </div>
+                        <textarea id="mc-input" placeholder="Enter plaintext to encrypt, or paste a KRYPTOS1:... / OpenSSL Salted__ payload to decrypt..." spellcheck="false"></textarea>
+                    </div>
+
+                    <div class="controls-strip">
+                        <div class="direction-toggle">
+                            <button id="mc-enc-btn" class="dir-btn active" title="Encrypt">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                                <span>Encrypt</span>
+                            </button>
+                            <button id="mc-dec-btn" class="dir-btn" title="Decrypt">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg>
+                                <span>Decrypt</span>
+                            </button>
+                        </div>
+                        <button id="mc-process-btn" class="process-btn">
+                            <span class="process-text">ENCRYPT</span>
+                            <span class="process-icon">🛡️</span>
+                        </button>
+                        <button id="mc-swap-btn" class="swap-btn" title="Swap input/output">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="workbench-panel">
+                        <div class="panel-header">
+                            <h3><span class="header-dot output"></span>Output</h3>
+                            <div class="panel-actions">
+                                <button id="mc-copy-btn" class="mini-btn" title="Copy to clipboard">📋</button>
+                                <button id="mc-download-btn" class="mini-btn" title="Download output">💾</button>
+                                <span class="char-count" id="mc-output-count">0 chars</span>
+                            </div>
+                        </div>
+                        <textarea id="mc-output" placeholder="Authenticated ciphertext or decrypted plaintext will appear here..." readonly spellcheck="false"></textarea>
+                    </div>
+                </div>
+
+                <!-- Envelope Metadata Inspector -->
+                <div class="algo-info-card mc-meta-card" id="mc-meta-card" style="display:none">
+                    <div class="info-header">
+                        <h4 id="mc-meta-title">Envelope Metadata</h4>
+                        <span class="algo-badge" id="mc-meta-badge">AEAD VERIFIED</span>
+                    </div>
+                    <div class="algo-meta" id="mc-meta-tags"></div>
+                </div>
+            </div>
+
+            <!-- ===== MODE 2: LOCAL BINARY FILE VAULT ===== -->
+            <div class="mc-pane" id="mc-pane-file">
+                <div class="mc-file-card">
+                    <div class="mc-dropzone" id="mc-file-dropzone">
+                        <input type="file" id="mc-file-input" hidden>
+                        <span class="mc-drop-icon">📁</span>
+                        <h3>Drop any file here or click to browse</h3>
+                        <p>PDFs, images, ZIPs, keys — encrypted locally in memory. Original filename is sealed inside the ciphertext.</p>
+                        <div class="mc-file-selected" id="mc-file-selected" style="display:none"></div>
+                    </div>
+
+                    <div class="mc-config-bar">
+                        <div class="key-input-group">
+                            <label for="mc-file-algo">AEAD Cipher</label>
+                            <select id="mc-file-algo">
+                                <option value="aes-256-gcm" selected>AES-256-GCM (Hardware Accelerated)</option>
+                                <option value="chacha20-poly1305">ChaCha20-Poly1305 (RFC 8439)</option>
+                            </select>
+                        </div>
+                        <div class="key-input-group">
+                            <label for="mc-file-iter">PBKDF2 Iterations</label>
+                            <select id="mc-file-iter">
+                                <option value="100000">100,000 (Fast)</option>
+                                <option value="310000" selected>310,000 (OWASP Standard)</option>
+                                <option value="600000">600,000 (High Security)</option>
+                            </select>
+                        </div>
+                        <div class="key-input-group mc-pass-group">
+                            <label for="mc-file-password">File Passphrase</label>
+                            <div class="mc-input-row">
+                                <input type="password" id="mc-file-password" placeholder="Enter passphrase..." autocomplete="off" spellcheck="false">
+                                <button type="button" id="mc-file-toggle-pwd" class="mini-btn" title="Show / Hide">👁️</button>
+                                <button type="button" id="mc-file-gen-pwd" class="mini-btn" title="Generate Passphrase">🎲</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mc-file-actions">
+                        <button id="mc-file-enc-btn" class="process-btn">
+                            <span class="process-text">ENCRYPT &amp; DOWNLOAD (.kryptos)</span>
+                            <span class="process-icon">🔒</span>
+                        </button>
+                        <button id="mc-file-dec-btn" class="run-btn mc-dec-action">
+                            🔓 Decrypt &amp; Restore Original File
+                        </button>
+                    </div>
+                    <div class="mc-file-status" id="mc-file-status"></div>
+                </div>
+            </div>
+
+            <!-- ===== MODE 3: EXPERT / RAW MODE ===== -->
+            <div class="mc-pane" id="mc-pane-raw">
+                <div class="mc-config-bar">
+                    <div class="key-input-group">
+                        <label for="mc-raw-algo">Cipher</label>
+                        <select id="mc-raw-algo">
+                            <option value="aes-gcm" selected>AES-GCM (128/192/256-bit)</option>
+                            <option value="chacha20-poly1305">ChaCha20-Poly1305 (256-bit)</option>
+                            <option value="aes-cbc">AES-CBC (PKCS#7 Padding)</option>
+                            <option value="aes-ctr">AES-CTR (64-bit Counter)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="mc-raw-format">Ciphertext Format</label>
+                        <select id="mc-raw-format">
+                            <option value="hex" selected>Hexadecimal</option>
+                            <option value="base64">Base64</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group mc-pass-group">
+                        <label for="mc-raw-key">Raw Key (Hex · 32/48/64 chars)</label>
+                        <div class="mc-input-row">
+                            <input type="text" id="mc-raw-key" placeholder="64 hex chars for 256-bit key..." spellcheck="false">
+                            <button type="button" id="mc-raw-gen-key" class="mini-btn" title="Generate 256-bit Random Key">🎲</button>
+                        </div>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="mc-raw-nonce">Nonce / IV (Hex)</label>
+                        <div class="mc-input-row">
+                            <input type="text" id="mc-raw-nonce" placeholder="24 hex chars (GCM/ChaCha) or 32 (CBC/CTR)..." spellcheck="false">
+                            <button type="button" id="mc-raw-gen-nonce" class="mini-btn" title="Generate Random Nonce/IV">🎲</button>
+                        </div>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="mc-raw-aad">AAD (UTF-8 · AEAD only)</label>
+                        <input type="text" id="mc-raw-aad" placeholder="Optional associated data" spellcheck="false">
+                    </div>
+                </div>
+
+                <div class="workbench">
+                    <div class="workbench-panel">
+                        <div class="panel-header">
+                            <h3><span class="header-dot"></span>Raw Input</h3>
+                        </div>
+                        <textarea id="mc-raw-input" placeholder="Plaintext (for Encrypt) or Hex/Base64 ciphertext (for Decrypt)..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="controls-strip">
+                        <button id="mc-raw-enc-btn" class="process-btn">
+                            <span class="process-text">ENCRYPT</span>
+                            <span class="process-icon">🔒</span>
+                        </button>
+                        <button id="mc-raw-dec-btn" class="run-btn mc-raw-dec-btn">🔓 DECRYPT</button>
+                    </div>
+                    <div class="workbench-panel">
+                        <div class="panel-header">
+                            <h3><span class="header-dot output"></span>Raw Output</h3>
+                            <div class="panel-actions">
+                                <button id="mc-raw-copy-btn" class="mini-btn" title="Copy">📋</button>
+                            </div>
+                        </div>
+                        <textarea id="mc-raw-output" placeholder="Result..." readonly spellcheck="false"></textarea>
+                    </div>
                 </div>
             </div>
         </section>
@@ -399,6 +636,8 @@
 
     <!-- Scripts -->
     <script src="ciphers.js"></script>
+    <script src="chacha20.js"></script>
+    <script src="modern-crypto.js"></script>
     <script src="analysis.js"></script>
     <script src="hashing.js"></script>
     <script src="bruteforce.js"></script>
