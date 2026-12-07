@@ -3,87 +3,103 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KRYPTOS | Ultimate Cryptanalysis Suite</title>
-    <meta name="description" content="KRYPTOS - The ultimate decryption, encoding, and cryptanalysis tool. Supports 25+ cipher algorithms, frequency analysis, brute force attacks, and auto-detection.">
-    <meta name="theme-color" content="#0a0a0f">
+    <title>KRYPTOS — Modern Cryptography &amp; Cryptanalysis Suite</title>
+    <meta name="description" content="KRYPTOS — Production-grade, 100% client-side cryptography and cryptanalysis platform. AES-256-GCM, ChaCha20-Poly1305, OpenSSL interop, local file vault, 30+ ciphers, and automated brute-force engine.">
+    <meta name="theme-color" content="#05060a">
     <meta name="author" content="Dhy4n-117">
-    <meta name="keywords" content="cryptanalysis, cipher, decryption, encryption, brute force, frequency analysis, Caesar, Vigenere, SHA-256, hashing">
-    <meta property="og:title" content="KRYPTOS | Ultimate Cryptanalysis Suite">
-    <meta property="og:description" content="Professional-grade client-side cryptanalysis platform with 25+ cipher algorithms, brute-force engine, and advanced analysis tools.">
+    <meta name="keywords" content="cryptography, cryptanalysis, AES-256-GCM, ChaCha20-Poly1305, OpenSSL, cipher, decryption, brute force, frequency analysis, SHA-256, Web Crypto API">
+    <meta property="og:title" content="KRYPTOS — Modern Cryptography &amp; Cryptanalysis Suite">
+    <meta property="og:description" content="Zero-dependency, 100% client-side cryptography suite with AES-256-GCM, ChaCha20-Poly1305, local file encryption, and automated cryptanalysis.">
     <meta property="og:type" content="website">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- Matrix Rain Canvas -->
+    <!-- Ambient Background Layers -->
+    <div class="bg-ambient" aria-hidden="true">
+        <div class="aurora-orb orb-1"></div>
+        <div class="aurora-orb orb-2"></div>
+        <div class="aurora-orb orb-3"></div>
+        <div class="bg-grid"></div>
+        <div class="bg-noise"></div>
+    </div>
     <canvas id="matrix-rain"></canvas>
-    
-    <!-- Ambient Particles -->
     <div id="particles"></div>
 
     <!-- Header -->
     <header id="app-header">
         <div class="header-content">
-            <div class="logo-section">
+            <button type="button" class="logo-section" id="logo-home-btn" title="Back to Home">
                 <div class="logo-icon">
                     <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="24" cy="24" r="22" stroke="url(#logoGrad)" stroke-width="2" fill="none"/>
-                        <circle cx="24" cy="24" r="16" stroke="url(#logoGrad)" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
-                        <circle cx="24" cy="24" r="8" fill="url(#logoGrad)" opacity="0.3"/>
-                        <path d="M24 6 L24 42 M6 24 L42 24 M11 11 L37 37 M37 11 L11 37" stroke="url(#logoGrad)" stroke-width="0.8" opacity="0.5"/>
-                        <text x="24" y="29" text-anchor="middle" fill="url(#logoGrad)" font-size="14" font-family="Orbitron" font-weight="700">K</text>
+                        <rect x="3" y="3" width="42" height="42" rx="12" stroke="url(#logoGrad)" stroke-width="1.8" fill="rgba(6,182,212,0.06)"/>
+                        <circle cx="24" cy="24" r="14" stroke="url(#logoGrad)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7"/>
+                        <path d="M18 15V33M18 24L30 15M22 21L30 33" stroke="url(#logoGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
                         <defs>
                             <linearGradient id="logoGrad" x1="0" y1="0" x2="48" y2="48">
-                                <stop offset="0%" stop-color="#00f0ff"/>
-                                <stop offset="50%" stop-color="#7b2ff7"/>
-                                <stop offset="100%" stop-color="#ff2d95"/>
+                                <stop offset="0%" stop-color="#22d3ee"/>
+                                <stop offset="50%" stop-color="#818cf8"/>
+                                <stop offset="100%" stop-color="#c084fc"/>
                             </linearGradient>
                         </defs>
                     </svg>
                 </div>
                 <div class="logo-text">
                     <h1>KRYPTOS</h1>
-                    <span class="tagline">Ultimate Cryptanalysis Suite</span>
+                    <span class="tagline">Crypto &amp; Cryptanalysis Lab</span>
                 </div>
-            </div>
-            <nav class="header-nav">
-                <button class="nav-btn active" data-section="cipher" id="nav-cipher">
-                    <span class="nav-icon">🔐</span>
-                    <span class="nav-label">Ciphers</span>
+            </button>
+
+            <nav class="header-nav" id="header-nav">
+                <div class="nav-indicator" id="nav-indicator"></div>
+                <button class="nav-btn active" data-section="home" id="nav-home">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+                    <span class="nav-label">Home</span>
                 </button>
                 <button class="nav-btn" data-section="modern" id="nav-modern">
-                    <span class="nav-icon">🛡️</span>
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                     <span class="nav-label">Modern</span>
+                    <span class="nav-pill-tag">AEAD</span>
+                </button>
+                <button class="nav-btn" data-section="cipher" id="nav-cipher">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    <span class="nav-label">Ciphers</span>
                 </button>
                 <button class="nav-btn" data-section="analysis" id="nav-analysis">
-                    <span class="nav-icon">📊</span>
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4m4 4V8m4 8v-6m4 6V5"/></svg>
                     <span class="nav-label">Analysis</span>
                 </button>
                 <button class="nav-btn" data-section="hash" id="nav-hash">
-                    <span class="nav-icon">🔑</span>
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
                     <span class="nav-label">Hashing</span>
                 </button>
                 <button class="nav-btn" data-section="bruteforce" id="nav-bruteforce">
-                    <span class="nav-icon">💥</span>
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                     <span class="nav-label">Brute Force</span>
                 </button>
                 <button class="nav-btn" data-section="history" id="nav-history">
-                    <span class="nav-icon">📜</span>
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span class="nav-label">History</span>
                 </button>
             </nav>
+
             <div class="header-actions">
+                <button id="cmd-palette-btn" class="cmd-trigger" title="Quick Command Palette (Ctrl+K)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <span>Jump</span>
+                    <kbd>⌘K</kbd>
+                </button>
                 <button id="mobile-menu-btn" class="action-btn mobile-only" title="Menu">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                 </button>
-                <button id="clear-all-btn" class="action-btn" title="Clear All">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>
+                <button id="clear-all-btn" class="action-btn" title="Clear Current Inputs">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>
                 </button>
-                <button id="theme-toggle" class="action-btn" title="Toggle Matrix Effect">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <button id="theme-toggle" class="action-btn" title="Toggle Matrix Rain Effect">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                 </button>
             </div>
         </div>
@@ -91,8 +107,227 @@
 
     <!-- Main Content -->
     <main id="app-main">
+        <!-- ==================== LANDING / HOME SECTION ==================== -->
+        <section id="section-home" class="section active">
+            <!-- Hero -->
+            <div class="hero-grid">
+                <div class="hero-copy">
+                    <div class="hero-badge">
+                        <span class="pulse-dot"></span>
+                        <span>100% CLIENT-SIDE · ZERO DEPENDENCIES · RFC 8439 VERIFIED</span>
+                    </div>
+                    <h2 class="hero-title">
+                        Modern Cryptography.<br>
+                        <span class="gradient-text">Zero Trust. Zero Servers.</span>
+                    </h2>
+                    <p class="hero-subtitle">
+                        Encrypt messages and binary files with hardware-accelerated <strong>AES-256-GCM</strong> and pure-JS <strong>ChaCha20-Poly1305</strong>, interoperate with OpenSSL, crack classical ciphers with statistical cryptanalysis, and inspect hashes — entirely inside your browser memory.
+                    </p>
+                    <div class="hero-cta-row">
+                        <button type="button" class="btn-primary-glow" data-goto="modern">
+                            <span>Launch Modern Vault</span>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </button>
+                        <button type="button" class="btn-secondary-glass" data-goto="cipher">
+                            <span>Explore 30+ Ciphers</span>
+                        </button>
+                        <button type="button" class="btn-secondary-glass" data-goto="bruteforce">
+                            <span>Brute-Force Engine</span>
+                        </button>
+                    </div>
+                    <div class="hero-metrics">
+                        <div class="metric-item">
+                            <span class="metric-value">30+</span>
+                            <span class="metric-label">Ciphers &amp; Encoders</span>
+                        </div>
+                        <div class="metric-divider"></div>
+                        <div class="metric-item">
+                            <span class="metric-value">256-bit</span>
+                            <span class="metric-label">AEAD Security</span>
+                        </div>
+                        <div class="metric-divider"></div>
+                        <div class="metric-item">
+                            <span class="metric-value">0 B</span>
+                            <span class="metric-label">Network Telemetry</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Live Crypto Terminal -->
+                <div class="hero-visual">
+                    <div class="terminal-card spotlight-card">
+                        <div class="terminal-chrome">
+                            <div class="terminal-dots">
+                                <span class="dot red"></span>
+                                <span class="dot yellow"></span>
+                                <span class="dot green"></span>
+                            </div>
+                            <span class="terminal-title">kryptos-live-preview · webcrypto</span>
+                            <span class="terminal-status">● LIVE</span>
+                        </div>
+                        <div class="terminal-body">
+                            <div class="term-row">
+                                <span class="term-label">PLAINTEXT</span>
+                                <input type="text" id="hero-demo-input" class="term-input" value="Attack at dawn — KRYPTOS v2" spellcheck="false" autocomplete="off">
+                            </div>
+                            <div class="term-mode-pills" id="hero-demo-modes">
+                                <button type="button" class="term-pill active" data-demo="aes">AES-256-GCM</button>
+                                <button type="button" class="term-pill" data-demo="chacha">ChaCha20-Poly1305</button>
+                                <button type="button" class="term-pill" data-demo="sha256">SHA-256</button>
+                                <button type="button" class="term-pill" data-demo="caesar">Caesar (+13)</button>
+                            </div>
+                            <div class="term-output-box">
+                                <div class="term-output-head">
+                                    <span id="hero-demo-algo-label">KRYPTOS1 ENVELOPE · PBKDF2-SHA256</span>
+                                    <span class="term-tag-badge" id="hero-demo-badge">128-BIT AUTH TAG</span>
+                                </div>
+                                <code id="hero-demo-output" class="term-code">Initializing Web Crypto engine...</code>
+                            </div>
+                            <div class="term-footer">
+                                <div class="term-telemetry" id="hero-demo-telemetry">Salt: — · Nonce: —</div>
+                                <button type="button" class="term-open-btn" data-goto="modern">Open Vault ↗</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Trust Strip -->
+            <div class="trust-strip">
+                <div class="trust-item">
+                    <span class="trust-icon">⚡</span>
+                    <div>
+                        <strong>Native Web Crypto API</strong>
+                        <span>Hardware-accelerated AES-GCM &amp; SHA-2</span>
+                    </div>
+                </div>
+                <div class="trust-item">
+                    <span class="trust-icon">📐</span>
+                    <div>
+                        <strong>RFC 8439 Verified</strong>
+                        <span>Pure-JS ChaCha20-Poly1305 test suite</span>
+                    </div>
+                </div>
+                <div class="trust-item">
+                    <span class="trust-icon">🐧</span>
+                    <div>
+                        <strong>OpenSSL Interoperable</strong>
+                        <span>Salted__ PBKDF2 &amp; legacy MD5 support</span>
+                    </div>
+                </div>
+                <div class="trust-item">
+                    <span class="trust-icon">🔒</span>
+                    <div>
+                        <strong>Air-Gapped Privacy</strong>
+                        <span>Zero trackers, zero CDNs, runs offline</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Feature Grid -->
+            <div class="bento-header">
+                <span class="section-eyebrow">CAPABILITIES</span>
+                <h3>Everything you need in one cryptographic workbench</h3>
+            </div>
+            <div class="bento-grid">
+                <div class="bento-card bento-wide spotlight-card" data-goto="modern">
+                    <div class="bento-icon-wrap cyan">🛡️</div>
+                    <div class="bento-badge">PHASE 1 LIVE</div>
+                    <h4>Modern AEAD Vault &amp; OpenSSL Interop</h4>
+                    <p>Seal sensitive text with AES-256-GCM or ChaCha20-Poly1305 using PBKDF2 (up to 1M iterations), AAD-bound headers, live entropy metering, and OpenSSL <code>Salted__</code> compatibility.</p>
+                    <span class="bento-link">Open Modern Vault →</span>
+                </div>
+
+                <div class="bento-card spotlight-card" data-goto="modern" data-mc-sub="file">
+                    <div class="bento-icon-wrap emerald">📁</div>
+                    <h4>Local Binary File Vault</h4>
+                    <p>Drag and drop PDFs, images, or archives to encrypt locally in memory. Original filenames are authenticated inside the ciphertext.</p>
+                    <span class="bento-link">Encrypt a File →</span>
+                </div>
+
+                <div class="bento-card spotlight-card" data-goto="cipher">
+                    <div class="bento-icon-wrap violet">🔐</div>
+                    <h4>30+ Ciphers &amp; Encodings</h4>
+                    <p>Classical (Caesar, Vigenère, Playfair, Bifid, Affine), Encodings (Base64/32, Hex, Morse Audio), and Esoteric (Zero-Width Steg, Bacon, Tap).</p>
+                    <span class="bento-link">Open Cipher Lab →</span>
+                </div>
+
+                <div class="bento-card spotlight-card" data-goto="bruteforce">
+                    <div class="bento-icon-wrap pink">💥</div>
+                    <h4>Universal Brute-Force Engine</h4>
+                    <p>Non-blocking async attacks across Caesar, Affine (312 pairs), Rail Fence, Vigenère, Beaufort, XOR, and more with English scoring &amp; JSON export.</p>
+                    <span class="bento-link">Launch Attack →</span>
+                </div>
+
+                <div class="bento-card spotlight-card" data-goto="analysis">
+                    <div class="bento-icon-wrap amber">📊</div>
+                    <h4>Statistical Cryptanalysis</h4>
+                    <p>Letter frequency histograms, Shannon entropy, Index of Coincidence, Kasiski key-length analysis, and automatic envelope/hash fingerprinting.</p>
+                    <span class="bento-link">Analyze Ciphertext →</span>
+                </div>
+
+                <div class="bento-card spotlight-card" data-goto="hash">
+                    <div class="bento-icon-wrap indigo">🔑</div>
+                    <h4>Multi-Hash &amp; Integrity Check</h4>
+                    <p>Compute MD5, SHA-1, SHA-256, SHA-384, SHA-512, and CRC-32 simultaneously with instant constant-visual hash verification.</p>
+                    <span class="bento-link">Generate Hashes →</span>
+                </div>
+            </div>
+
+            <!-- 6-Phase Roadmap Strip -->
+            <div class="roadmap-panel spotlight-card">
+                <div class="roadmap-head">
+                    <div>
+                        <span class="section-eyebrow">ENGINEERING ROADMAP</span>
+                        <h3>Building the ultimate open-source browser crypto suite</h3>
+                    </div>
+                    <span class="roadmap-progress-pill">Phase 1 / 6 Complete</span>
+                </div>
+                <div class="roadmap-track">
+                    <div class="roadmap-step done">
+                        <span class="step-num">01</span>
+                        <strong>Symmetric AEAD</strong>
+                        <span>AES-GCM, ChaCha20, File Vault</span>
+                    </div>
+                    <div class="roadmap-step">
+                        <span class="step-num">02</span>
+                        <strong>PKI &amp; Signatures</strong>
+                        <span>RSA, ECDSA, Ed25519, X.509</span>
+                    </div>
+                    <div class="roadmap-step">
+                        <span class="step-num">03</span>
+                        <strong>Tokens &amp; Forensics</strong>
+                        <span>JWT, HMAC, SHA-3, Base58</span>
+                    </div>
+                    <div class="roadmap-step">
+                        <span class="step-num">04</span>
+                        <strong>Recipe Pipeline</strong>
+                        <span>Chained ops &amp; Magic decode</span>
+                    </div>
+                    <div class="roadmap-step">
+                        <span class="step-num">05</span>
+                        <strong>Auto Cryptanalysis</strong>
+                        <span>Keyless Vigenère &amp; Workers</span>
+                    </div>
+                    <div class="roadmap-step">
+                        <span class="step-num">06</span>
+                        <strong>Stego &amp; Binaries</strong>
+                        <span>PNG LSB &amp; Entropy heatmap</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ==================== CIPHER SECTION ==================== -->
-        <section id="section-cipher" class="section active">
+        <section id="section-cipher" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">CLASSICAL &amp; ESOTERIC LAB</span>
+                    <h2>🔐 Cipher &amp; Encoding Workbench</h2>
+                    <p class="section-desc">Encrypt, decode, and experiment across 30+ classical ciphers, encodings, zero-width steganography, and live Morse audio.</p>
+                </div>
+            </div>
+
             <!-- Cipher Category Selector -->
             <div class="cipher-categories" id="cipher-categories">
                 <button class="cat-btn active" data-category="classic">
@@ -104,8 +339,8 @@
                     <span>Encoding</span>
                 </button>
                 <button class="cat-btn" data-category="modern">
-                    <span class="cat-icon">🛡️</span>
-                    <span>Modern</span>
+                    <span class="cat-icon">⚡</span>
+                    <span>Stream &amp; Ops</span>
                 </button>
                 <button class="cat-btn" data-category="esoteric">
                     <span class="cat-icon">🌀</span>
@@ -120,7 +355,7 @@
 
             <!-- Main Workbench -->
             <div class="workbench">
-                <div class="workbench-panel input-panel" id="input-panel">
+                <div class="workbench-panel input-panel spotlight-card" id="input-panel">
                     <div class="panel-header">
                         <h3><span class="header-dot"></span>Input</h3>
                         <div class="panel-actions">
@@ -129,7 +364,7 @@
                             <span class="char-count" id="input-char-count">0 chars</span>
                         </div>
                     </div>
-                    <textarea id="input-text" placeholder="Enter text to encrypt or decrypt... (or drag & drop a .txt file)" spellcheck="false"></textarea>
+                    <textarea id="input-text" placeholder="Enter text to encrypt or decrypt... (or drag &amp; drop a .txt file)" spellcheck="false"></textarea>
                     <div id="drop-overlay" class="drop-overlay">Drop file here</div>
                 </div>
 
@@ -153,11 +388,11 @@
                         <span class="process-icon">⚡</span>
                     </button>
                     <button id="swap-btn" class="swap-btn" title="Swap input/output">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/></svg>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/></svg>
                     </button>
                 </div>
 
-                <div class="workbench-panel output-panel">
+                <div class="workbench-panel output-panel spotlight-card">
                     <div class="panel-header">
                         <h3><span class="header-dot output"></span>Output</h3>
                         <div class="panel-actions">
@@ -172,7 +407,7 @@
             </div>
 
             <!-- Algorithm Info Card -->
-            <div class="algo-info-card" id="algo-info-card">
+            <div class="algo-info-card spotlight-card" id="algo-info-card">
                 <div class="info-header">
                     <h4 id="algo-info-name">Caesar Cipher</h4>
                     <span class="algo-badge" id="algo-info-badge">Classic</span>
@@ -188,9 +423,12 @@
 
         <!-- ==================== MODERN CRYPTO SECTION ==================== -->
         <section id="section-modern" class="section">
-            <div class="bf-header">
-                <h2>🛡️ Modern Authenticated Encryption</h2>
-                <p class="bf-subtitle">Production-grade AES-256-GCM, ChaCha20-Poly1305 (RFC 8439), OpenSSL CBC &amp; local binary file vault — 100% client-side</p>
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">PHASE 1 · PRODUCTION AEAD</span>
+                    <h2>🛡️ Modern Authenticated Encryption</h2>
+                    <p class="section-desc">Hardware-accelerated AES-256-GCM, pure-JS ChaCha20-Poly1305 (RFC 8439), OpenSSL CBC interoperability &amp; local binary file vault.</p>
+                </div>
             </div>
 
             <!-- Sub-mode selector -->
@@ -211,7 +449,7 @@
 
             <!-- ===== MODE 1: PASSPHRASE VAULT (TEXT) ===== -->
             <div class="mc-pane active" id="mc-pane-text">
-                <div class="mc-config-bar">
+                <div class="mc-config-bar spotlight-card">
                     <div class="key-input-group">
                         <label for="mc-algo">Algorithm</label>
                         <select id="mc-algo">
@@ -249,7 +487,7 @@
                 </div>
 
                 <div class="workbench">
-                    <div class="workbench-panel">
+                    <div class="workbench-panel spotlight-card">
                         <div class="panel-header">
                             <h3><span class="header-dot"></span>Input</h3>
                             <div class="panel-actions">
@@ -276,11 +514,11 @@
                             <span class="process-icon">🛡️</span>
                         </button>
                         <button id="mc-swap-btn" class="swap-btn" title="Swap input/output">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/></svg>
                         </button>
                     </div>
 
-                    <div class="workbench-panel">
+                    <div class="workbench-panel spotlight-card">
                         <div class="panel-header">
                             <h3><span class="header-dot output"></span>Output</h3>
                             <div class="panel-actions">
@@ -294,7 +532,7 @@
                 </div>
 
                 <!-- Envelope Metadata Inspector -->
-                <div class="algo-info-card mc-meta-card" id="mc-meta-card" style="display:none">
+                <div class="algo-info-card mc-meta-card spotlight-card" id="mc-meta-card" style="display:none">
                     <div class="info-header">
                         <h4 id="mc-meta-title">Envelope Metadata</h4>
                         <span class="algo-badge" id="mc-meta-badge">AEAD VERIFIED</span>
@@ -305,7 +543,7 @@
 
             <!-- ===== MODE 2: LOCAL BINARY FILE VAULT ===== -->
             <div class="mc-pane" id="mc-pane-file">
-                <div class="mc-file-card">
+                <div class="mc-file-card spotlight-card">
                     <div class="mc-dropzone" id="mc-file-dropzone">
                         <input type="file" id="mc-file-input" hidden>
                         <span class="mc-drop-icon">📁</span>
@@ -355,7 +593,7 @@
 
             <!-- ===== MODE 3: EXPERT / RAW MODE ===== -->
             <div class="mc-pane" id="mc-pane-raw">
-                <div class="mc-config-bar">
+                <div class="mc-config-bar spotlight-card">
                     <div class="key-input-group">
                         <label for="mc-raw-algo">Cipher</label>
                         <select id="mc-raw-algo">
@@ -393,7 +631,7 @@
                 </div>
 
                 <div class="workbench">
-                    <div class="workbench-panel">
+                    <div class="workbench-panel spotlight-card">
                         <div class="panel-header">
                             <h3><span class="header-dot"></span>Raw Input</h3>
                         </div>
@@ -406,7 +644,7 @@
                         </button>
                         <button id="mc-raw-dec-btn" class="run-btn mc-raw-dec-btn">🔓 DECRYPT</button>
                     </div>
-                    <div class="workbench-panel">
+                    <div class="workbench-panel spotlight-card">
                         <div class="panel-header">
                             <h3><span class="header-dot output"></span>Raw Output</h3>
                             <div class="panel-actions">
@@ -421,9 +659,17 @@
 
         <!-- ==================== ANALYSIS SECTION ==================== -->
         <section id="section-analysis" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">STATISTICAL CRYPTANALYSIS</span>
+                    <h2>📊 Ciphertext Analysis Suite</h2>
+                    <p class="section-desc">Run frequency histograms, Shannon entropy, Index of Coincidence, Kasiski key-length estimation, and automatic cipher/envelope detection.</p>
+                </div>
+            </div>
+
             <div class="analysis-grid">
                 <!-- Frequency Analysis -->
-                <div class="analysis-card full-width" id="freq-analysis-card">
+                <div class="analysis-card full-width spotlight-card" id="freq-analysis-card">
                     <div class="card-header">
                         <h3>📊 Frequency Analysis</h3>
                         <button id="run-freq-btn" class="run-btn">Analyze</button>
@@ -436,7 +682,7 @@
                 </div>
 
                 <!-- Brute Force Caesar -->
-                <div class="analysis-card" id="brute-caesar-card">
+                <div class="analysis-card spotlight-card" id="brute-caesar-card">
                     <div class="card-header">
                         <h3>💪 Brute Force Caesar</h3>
                         <button id="run-brute-btn" class="run-btn">Attack</button>
@@ -446,17 +692,17 @@
                 </div>
 
                 <!-- Auto Detect -->
-                <div class="analysis-card" id="auto-detect-card">
+                <div class="analysis-card spotlight-card" id="auto-detect-card">
                     <div class="card-header">
-                        <h3>🔍 Auto-Detect Cipher</h3>
+                        <h3>🔍 Auto-Detect Cipher &amp; Envelopes</h3>
                         <button id="run-detect-btn" class="run-btn">Detect</button>
                     </div>
-                    <textarea id="detect-input" class="analysis-input" placeholder="Paste text to auto-detect encoding/cipher type..." spellcheck="false"></textarea>
+                    <textarea id="detect-input" class="analysis-input" placeholder="Paste ciphertext, KRYPTOS1:... envelope, OpenSSL Salted__, or hash digest..." spellcheck="false"></textarea>
                     <div class="detect-results" id="detect-results"></div>
                 </div>
 
                 <!-- Index of Coincidence -->
-                <div class="analysis-card" id="ioc-card">
+                <div class="analysis-card spotlight-card" id="ioc-card">
                     <div class="card-header">
                         <h3>📐 Index of Coincidence</h3>
                         <button id="run-ioc-btn" class="run-btn">Calculate</button>
@@ -466,7 +712,7 @@
                 </div>
 
                 <!-- Vigenere Key Length Analysis -->
-                <div class="analysis-card" id="kasiski-card">
+                <div class="analysis-card spotlight-card" id="kasiski-card">
                     <div class="card-header">
                         <h3>📏 Kasiski Examination</h3>
                         <button id="run-kasiski-btn" class="run-btn">Examine</button>
@@ -476,7 +722,7 @@
                 </div>
 
                 <!-- Text Statistics -->
-                <div class="analysis-card" id="stats-card">
+                <div class="analysis-card spotlight-card" id="stats-card">
                     <div class="card-header">
                         <h3>📈 Text Statistics</h3>
                         <button id="run-stats-btn" class="run-btn">Calculate</button>
@@ -489,8 +735,16 @@
 
         <!-- ==================== HASH SECTION ==================== -->
         <section id="section-hash" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">DIGEST &amp; INTEGRITY</span>
+                    <h2>🔑 Cryptographic Hashing</h2>
+                    <p class="section-desc">Compute SHA-2 family, MD5, and CRC-32 digests in parallel and verify integrity with side-by-side comparison.</p>
+                </div>
+            </div>
+
             <div class="hash-workbench">
-                <div class="hash-input-area">
+                <div class="hash-input-area spotlight-card">
                     <div class="panel-header">
                         <h3><span class="header-dot hash"></span>Input Text</h3>
                         <div class="hash-mode-toggle">
@@ -505,39 +759,39 @@
                     </button>
                 </div>
                 <div class="hash-results-area" id="hash-results-area">
-                    <div class="hash-result-card" id="hash-md5">
+                    <div class="hash-result-card spotlight-card" id="hash-md5">
                         <div class="hash-label">MD5 <span class="hash-bits">128-bit</span></div>
                         <div class="hash-value" id="hash-md5-value">—</div>
                         <button class="hash-copy-btn" data-hash="md5">Copy</button>
                     </div>
-                    <div class="hash-result-card" id="hash-sha1">
+                    <div class="hash-result-card spotlight-card" id="hash-sha1">
                         <div class="hash-label">SHA-1 <span class="hash-bits">160-bit</span></div>
                         <div class="hash-value" id="hash-sha1-value">—</div>
                         <button class="hash-copy-btn" data-hash="sha1">Copy</button>
                     </div>
-                    <div class="hash-result-card" id="hash-sha256">
+                    <div class="hash-result-card spotlight-card" id="hash-sha256">
                         <div class="hash-label">SHA-256 <span class="hash-bits">256-bit</span></div>
                         <div class="hash-value" id="hash-sha256-value">—</div>
                         <button class="hash-copy-btn" data-hash="sha256">Copy</button>
                     </div>
-                    <div class="hash-result-card" id="hash-sha384">
+                    <div class="hash-result-card spotlight-card" id="hash-sha384">
                         <div class="hash-label">SHA-384 <span class="hash-bits">384-bit</span></div>
                         <div class="hash-value" id="hash-sha384-value">—</div>
                         <button class="hash-copy-btn" data-hash="sha384">Copy</button>
                     </div>
-                    <div class="hash-result-card" id="hash-sha512">
+                    <div class="hash-result-card spotlight-card" id="hash-sha512">
                         <div class="hash-label">SHA-512 <span class="hash-bits">512-bit</span></div>
                         <div class="hash-value" id="hash-sha512-value">—</div>
                         <button class="hash-copy-btn" data-hash="sha512">Copy</button>
                     </div>
-                    <div class="hash-result-card" id="hash-crc32">
+                    <div class="hash-result-card spotlight-card" id="hash-crc32">
                         <div class="hash-label">CRC-32 <span class="hash-bits">32-bit</span></div>
                         <div class="hash-value" id="hash-crc32-value">—</div>
                         <button class="hash-copy-btn" data-hash="crc32">Copy</button>
                     </div>
                 </div>
                 <!-- Hash Comparison -->
-                <div class="hash-compare" id="hash-compare">
+                <div class="hash-compare spotlight-card" id="hash-compare">
                     <div class="panel-header">
                         <h3><span class="header-dot compare"></span>Hash Comparison</h3>
                     </div>
@@ -553,12 +807,15 @@
 
         <!-- ==================== BRUTE FORCE SECTION ==================== -->
         <section id="section-bruteforce" class="section">
-            <div class="bf-header">
-                <h2>💥 Universal Brute-Force Decryption</h2>
-                <p class="bf-subtitle">Automatically try every cipher and key combination to crack unknown ciphertext</p>
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">AUTOMATED CRACKING</span>
+                    <h2>💥 Universal Brute-Force Decryption</h2>
+                    <p class="section-desc">Automatically sweep classical ciphers, encodings, and dictionary keys with English plausibility scoring.</p>
+                </div>
             </div>
 
-            <div class="bf-input-area">
+            <div class="bf-input-area spotlight-card">
                 <div class="panel-header">
                     <h3><span class="header-dot bf"></span>Ciphertext Input</h3>
                     <span class="char-count" id="bf-char-count">0 chars</span>
@@ -566,7 +823,7 @@
                 <textarea id="bf-input" placeholder="Paste your unknown ciphertext here..." spellcheck="false"></textarea>
             </div>
 
-            <div class="bf-controls">
+            <div class="bf-controls spotlight-card">
                 <div class="bf-filters">
                     <span class="bf-filter-label">Attack Categories:</span>
                     <label class="bf-checkbox"><input type="checkbox" id="bf-filter-classic" checked><span class="bf-check-icon">⚔️</span> Classic</label>
@@ -586,7 +843,7 @@
                 </div>
             </div>
 
-            <div class="bf-progress-container" id="bf-progress-container" style="display:none">
+            <div class="bf-progress-container spotlight-card" id="bf-progress-container" style="display:none">
                 <div class="bf-progress-info">
                     <span class="bf-progress-label" id="bf-progress-label">Initializing...</span>
                     <span class="bf-progress-percent" id="bf-progress-percent">0%</span>
@@ -616,7 +873,10 @@
         <!-- ==================== HISTORY SECTION ==================== -->
         <section id="section-history" class="section">
             <div class="history-header">
-                <h2>📜 Operation History</h2>
+                <div>
+                    <span class="section-eyebrow">LOCAL AUDIT LOG</span>
+                    <h2>📜 Operation History</h2>
+                </div>
                 <div class="history-actions">
                     <button id="export-history-btn" class="run-btn">Export JSON</button>
                     <button id="clear-history-btn" class="run-btn danger">Clear All</button>
@@ -630,6 +890,35 @@
             </div>
         </section>
     </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <strong>KRYPTOS</strong>
+                <span>· Client-Side Cryptography &amp; Cryptanalysis Suite</span>
+            </div>
+            <div class="footer-meta">
+                <span>100% Local Execution</span>
+                <span>·</span>
+                <span>Zero Dependencies</span>
+                <span>·</span>
+                <span>MIT License</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Command Palette Modal (Ctrl+K / ⌘K) -->
+    <div class="cmd-backdrop" id="cmd-backdrop" aria-hidden="true">
+        <div class="cmd-modal" role="dialog" aria-label="Quick Command Palette">
+            <div class="cmd-search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="cmd-input" placeholder="Jump to a tool, cipher, or mode (e.g. AES, ChaCha20, File Vault, Caesar)..." autocomplete="off" spellcheck="false">
+                <kbd>ESC</kbd>
+            </div>
+            <div class="cmd-list" id="cmd-list"></div>
+        </div>
+    </div>
 
     <!-- Toast Notifications -->
     <div id="toast-container"></div>

@@ -62,27 +62,66 @@
     }
   }
 
-  // ===== NAVIGATION =====
+  // ===== NAVIGATION & SLIDING INDICATOR =====
+  const navIndicator = $('nav-indicator');
+  function updateNavIndicator() {
+    if (!navIndicator) return;
+    const activeBtn = document.querySelector('#header-nav .nav-btn.active');
+    if (!activeBtn || window.innerWidth <= 1060) {
+      navIndicator.style.opacity = '0';
+      return;
+    }
+    navIndicator.style.width = activeBtn.offsetWidth + 'px';
+    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
+    navIndicator.style.opacity = '1';
+  }
+
+  function navigateToSection(sectionId, opts = {}) {
+    const targetSection = $('section-' + sectionId);
+    const targetBtn = document.querySelector(`.nav-btn[data-section="${sectionId}"]`);
+    if (!targetSection) return;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (targetBtn) targetBtn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    targetSection.classList.add('active');
+    document.querySelector('.header-nav')?.classList.remove('mobile-open');
+    updateNavIndicator();
+
+    if (sectionId === 'modern' && opts.mcSub) {
+      const subBtn = document.querySelector(`#mc-mode-tabs .cat-btn[data-mc-mode="${opts.mcSub}"]`);
+      if (subBtn) subBtn.click();
+    }
+    if (sectionId === 'cipher' && opts.category && opts.algo) {
+      const catBtn = document.querySelector(`#cipher-categories .cat-btn[data-category="${opts.category}"]`);
+      if (catBtn) catBtn.click();
+      currentAlgo = opts.algo;
+      renderAlgorithms();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      $('section-' + btn.dataset.section).classList.add('active');
-      // Auto-close mobile menu
-      document.querySelector('.header-nav')?.classList.remove('mobile-open');
-    });
+    btn.addEventListener('click', () => navigateToSection(btn.dataset.section));
   });
+  $('logo-home-btn')?.addEventListener('click', () => navigateToSection('home'));
+  window.addEventListener('resize', updateNavIndicator);
 
   // Mobile hamburger toggle
   $('mobile-menu-btn')?.addEventListener('click', () => {
     document.querySelector('.header-nav')?.classList.toggle('mobile-open');
   });
 
+  // Landing page CTAs & Bento cards
+  document.querySelectorAll('[data-goto]').forEach(el => {
+    el.addEventListener('click', () => {
+      navigateToSection(el.dataset.goto, { mcSub: el.dataset.mcSub });
+    });
+  });
+
   // ===== CIPHER CATEGORIES =====
-  document.querySelectorAll('.cat-btn').forEach(btn => {
+  document.querySelectorAll('#cipher-categories .cat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#cipher-categories .cat-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       currentCategory = btn.dataset.category;
       renderAlgorithms();
@@ -996,10 +1035,157 @@
     });
   }
 
+  // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
+  document.addEventListener('pointermove', e => {
+    const card = e.target.closest?.('.spotlight-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mouse-x', (e.clientX - rect.left) + 'px');
+    card.style.setProperty('--mouse-y', (e.clientY - rect.top) + 'px');
+  }, { passive: true });
+
+  // ===== HERO LIVE CRYPTO TERMINAL =====
+  if ($('hero-demo-input')) {
+    let heroDemoMode = 'aes';
+    let heroDemoTimer = null;
+    const heroInput = $('hero-demo-input');
+    const heroOut = $('hero-demo-output');
+    const heroAlgoLabel = $('hero-demo-algo-label');
+    const heroBadge = $('hero-demo-badge');
+    const heroTelemetry = $('hero-demo-telemetry');
+
+    async function updateHeroDemo() {
+      const text = heroInput.value || 'KRYPTOS';
+      try {
+        if (heroDemoMode === 'aes' && typeof ModernCrypto !== 'undefined') {
+          const res = await ModernCrypto.encryptText(text, 'kryptos-demo-key', { algo: 'aes-256-gcm', iterations: 10000 });
+          heroAlgoLabel.textContent = 'KRYPTOS1 ENVELOPE · AES-256-GCM';
+          heroBadge.textContent = '128-BIT AUTH TAG';
+          heroOut.textContent = res.output;
+          heroTelemetry.textContent = `Salt: ${res.meta.salt.slice(0, 12)}… · Nonce: ${res.meta.nonce.slice(0, 12)}…`;
+        } else if (heroDemoMode === 'chacha' && typeof ModernCrypto !== 'undefined') {
+          const res = await ModernCrypto.encryptText(text, 'kryptos-demo-key', { algo: 'chacha20-poly1305', iterations: 10000 });
+          heroAlgoLabel.textContent = 'KRYPTOS1 ENVELOPE · RFC 8439 CHACHA20';
+          heroBadge.textContent = 'POLY1305 MAC';
+          heroOut.textContent = res.output;
+          heroTelemetry.textContent = `Salt: ${res.meta.salt.slice(0, 12)}… · Nonce: ${res.meta.nonce.slice(0, 12)}…`;
+        } else if (heroDemoMode === 'sha256' && typeof HashEngine !== 'undefined') {
+          const res = await HashEngine.hashAll(text);
+          heroAlgoLabel.textContent = 'WEB CRYPTO · SHA-256 DIGEST';
+          heroBadge.textContent = '256-BIT ONE-WAY';
+          heroOut.textContent = res.sha256;
+          heroTelemetry.textContent = `Length: 64 hex chars · Input: ${text.length} bytes`;
+        } else {
+          const out = CipherEngine.caesar(text, 13, true);
+          heroAlgoLabel.textContent = 'CLASSICAL · CAESAR ROT13';
+          heroBadge.textContent = 'SHIFT +13';
+          heroOut.textContent = out;
+          heroTelemetry.textContent = `Alphabet: A–Z · Reversible keyless shift`;
+        }
+      } catch (e) {
+        heroOut.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    document.querySelectorAll('#hero-demo-modes .term-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#hero-demo-modes .term-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        heroDemoMode = btn.dataset.demo;
+        updateHeroDemo();
+      });
+    });
+    heroInput.addEventListener('input', () => {
+      clearTimeout(heroDemoTimer);
+      heroDemoTimer = setTimeout(updateHeroDemo, 140);
+    });
+    updateHeroDemo();
+  }
+
+  // ===== COMMAND PALETTE (Ctrl+K / ⌘K) =====
+  const cmdBackdrop = $('cmd-backdrop');
+  const cmdInput = $('cmd-input');
+  const cmdList = $('cmd-list');
+  if (cmdBackdrop && cmdInput && cmdList) {
+    const cmdItems = [
+      { icon: '🏠', title: 'Home / Overview', cat: 'Section', run: () => navigateToSection('home') },
+      { icon: '🛡️', title: 'Modern Vault — AES-256-GCM & ChaCha20', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'text' }) },
+      { icon: '📁', title: 'Local Binary File Vault (.kryptos)', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'file' }) },
+      { icon: '⚙️', title: 'Expert / Raw Cipher Mode (Hex Key/IV)', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'raw' }) },
+      { icon: '📊', title: 'Statistical Cryptanalysis & Auto-Detect', cat: 'Section', run: () => navigateToSection('analysis') },
+      { icon: '🔑', title: 'Cryptographic Hashing (SHA-2, MD5, CRC-32)', cat: 'Section', run: () => navigateToSection('hash') },
+      { icon: '💥', title: 'Universal Brute-Force Engine', cat: 'Section', run: () => navigateToSection('bruteforce') },
+      { icon: '📜', title: 'Operation History', cat: 'Section', run: () => navigateToSection('history') }
+    ];
+    for (const [cat, algos] of Object.entries(CipherEngine.algorithms)) {
+      for (const a of algos) {
+        cmdItems.push({
+          icon: '🔐',
+          title: `${a.name} — ${a.desc}`,
+          cat: cat.toUpperCase(),
+          run: () => navigateToSection('cipher', { category: cat, algo: a.id })
+        });
+      }
+    }
+
+    let cmdSelected = 0;
+    let cmdFiltered = cmdItems;
+
+    function renderCmdList() {
+      const q = cmdInput.value.trim().toLowerCase();
+      cmdFiltered = q
+        ? cmdItems.filter(it => it.title.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q))
+        : cmdItems.slice(0, 12);
+      cmdSelected = Math.min(cmdSelected, Math.max(0, cmdFiltered.length - 1));
+      cmdList.innerHTML = cmdFiltered.length
+        ? cmdFiltered.map((it, idx) => `
+          <button type="button" class="cmd-item ${idx === cmdSelected ? 'selected' : ''}" data-cmd-idx="${idx}">
+            <span class="cmd-item-left"><span>${it.icon}</span><span>${escapeHtml(it.title)}</span></span>
+            <span class="cmd-item-cat">${escapeHtml(it.cat)}</span>
+          </button>`).join('')
+        : '<div class="history-empty" style="padding:28px 12px"><p>No matching tools or ciphers</p></div>';
+    }
+
+    function openCmd() {
+      cmdBackdrop.classList.add('open');
+      cmdBackdrop.setAttribute('aria-hidden', 'false');
+      cmdInput.value = '';
+      cmdSelected = 0;
+      renderCmdList();
+      setTimeout(() => cmdInput.focus(), 20);
+    }
+    function closeCmd() {
+      cmdBackdrop.classList.remove('open');
+      cmdBackdrop.setAttribute('aria-hidden', 'true');
+    }
+
+    $('cmd-palette-btn')?.addEventListener('click', openCmd);
+    cmdBackdrop.addEventListener('click', e => { if (e.target === cmdBackdrop) closeCmd(); });
+    cmdInput.addEventListener('input', () => { cmdSelected = 0; renderCmdList(); });
+    cmdList.addEventListener('click', e => {
+      const btn = e.target.closest('.cmd-item');
+      if (!btn) return;
+      const item = cmdFiltered[parseInt(btn.dataset.cmdIdx, 10)];
+      if (item) { closeCmd(); item.run(); }
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        cmdBackdrop.classList.contains('open') ? closeCmd() : openCmd();
+      } else if (cmdBackdrop.classList.contains('open')) {
+        if (e.key === 'Escape') closeCmd();
+        else if (e.key === 'ArrowDown') { e.preventDefault(); cmdSelected = (cmdSelected + 1) % Math.max(1, cmdFiltered.length); renderCmdList(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSelected = (cmdSelected - 1 + Math.max(1, cmdFiltered.length)) % Math.max(1, cmdFiltered.length); renderCmdList(); }
+        else if (e.key === 'Enter' && cmdFiltered[cmdSelected]) { e.preventDefault(); closeCmd(); cmdFiltered[cmdSelected].run(); }
+      }
+    });
+  }
+
   // ===== INIT =====
   initMatrix();
   initParticles();
   renderAlgorithms();
   renderHistory();
   updateCounts();
+  requestAnimationFrame(updateNavIndicator);
 })();
