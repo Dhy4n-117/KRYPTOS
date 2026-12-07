@@ -130,6 +130,21 @@ const AnalysisEngine = {
   autoDetect(text) {
     const results = [];
     const trimmed = text.trim();
+    // KRYPTOS v1 Envelope / OpenSSL Salted__ detection
+    if (trimmed.startsWith('KRYPTOS1:')) {
+      const info = (typeof ModernCrypto !== 'undefined') ? ModernCrypto.inspectEnvelope(trimmed) : null;
+      const summary = info && !info.error
+        ? `${info.algo} | ${info.kdf} (${info.iterations.toLocaleString()} iter) | Salt: ${info.saltHex.slice(0, 12)}… | ${info.ciphertextBytes} B ciphertext + 16 B auth tag. Decrypt in the Modern Crypto tab.`
+        : 'KRYPTOS v1 authenticated encryption envelope. Decrypt in the Modern Crypto tab.';
+      results.push({ type: 'KRYPTOS Envelope v1 (AEAD)', confidence: 'high', decoded: summary });
+    }
+    if (trimmed.startsWith('U2FsdGVkX1')) {
+      const info = (typeof ModernCrypto !== 'undefined') ? ModernCrypto.inspectEnvelope(trimmed) : null;
+      const summary = info && !info.error
+        ? `OpenSSL Salted__ ciphertext (Salt: ${info.saltHex}, ${info.ciphertextBytes} B). Decrypt in the Modern Crypto tab with your passphrase.`
+        : 'OpenSSL Salted__ encrypted payload (AES-CBC). Decrypt in the Modern Crypto tab.';
+      results.push({ type: 'OpenSSL Encrypted (Salted__)', confidence: 'high', decoded: summary });
+    }
     // Hash fingerprint detection
     if (/^[0-9a-fA-F]+$/.test(trimmed)) {
       const hashTypes = {
