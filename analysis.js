@@ -145,6 +145,14 @@ const AnalysisEngine = {
         : 'OpenSSL Salted__ encrypted payload (AES-CBC). Decrypt in the Modern Crypto tab.';
       results.push({ type: 'OpenSSL Encrypted (Salted__)', confidence: 'high', decoded: summary });
     }
+    // X.509 PEM Certificate / PEM Key / SSH Public Key detection
+    if (/-----BEGIN CERTIFICATE-----/.test(trimmed)) {
+      results.push({ type: 'X.509 Certificate (PEM)', confidence: 'high', decoded: 'Detected PEM-encoded X.509 certificate. Open the PKI & Keys tab → Inspector to view Subject, Issuer, SANs, Validity, and SHA-256 Fingerprint.' });
+    } else if (/-----BEGIN (PUBLIC|PRIVATE|RSA PRIVATE|EC PRIVATE) KEY-----/.test(trimmed)) {
+      results.push({ type: 'Asymmetric Key (PEM)', confidence: 'high', decoded: 'Detected PEM-encoded asymmetric key (SPKI/PKCS#8). Use it in the PKI & Keys tab for RSA-OAEP, RSA-PSS, ECDSA, Ed25519, or ECDH/X25519.' });
+    } else if (/^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com)\s+[A-Za-z0-9+/=]+/.test(trimmed)) {
+      results.push({ type: 'OpenSSH Public Key', confidence: 'high', decoded: 'Detected OpenSSH public key. Paste it into PKI & Keys → Inspector to compute its SHA256 and MD5 fingerprints.' });
+    }
     // Hash fingerprint detection
     if (/^[0-9a-fA-F]+$/.test(trimmed)) {
       const hashTypes = {
