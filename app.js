@@ -1035,6 +1035,233 @@
     });
   }
 
+  // ===== PKI & ASYMMETRIC CRYPTO WORKBENCH (PHASE 2) =====
+  if (typeof PKIEngine !== 'undefined' && $('section-pki')) {
+    let lastGeneratedKP = null;
+
+    // Sub-mode tabs
+    document.querySelectorAll('#pki-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pki-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.pki-pane').forEach(p => p.classList.remove('active'));
+        $('pki-pane-' + btn.dataset.pkiMode)?.classList.add('active');
+      });
+    });
+
+    function renderGeneratedKeys() {
+      if (!lastGeneratedKP) return;
+      const fmt = $('pki-gen-format').value;
+      $('pki-pub-out').value = fmt === 'jwk' ? lastGeneratedKP.publicJwk : lastGeneratedKP.publicPem;
+      $('pki-priv-out').value = fmt === 'jwk' ? lastGeneratedKP.privateJwk : lastGeneratedKP.privatePem;
+    }
+
+    $('pki-gen-format').addEventListener('change', renderGeneratedKeys);
+
+    $('pki-gen-btn').addEventListener('click', async () => {
+      const btn = $('pki-gen-btn');
+      btn.disabled = true;
+      const algo = $('pki-gen-algo').value;
+      try {
+        lastGeneratedKP = await PKIEngine.generateKeyPair(algo);
+        renderGeneratedKeys();
+        $('pki-gen-meta').style.display = 'flex';
+        $('pki-gen-meta-title').textContent = lastGeneratedKP.algoName;
+        $('pki-gen-meta-tags').innerHTML = `
+          <span class="meta-tag">SPKI SHA-256: ${escapeHtml(lastGeneratedKP.fingerprintSha256.slice(0, 29))}…</span>
+          <span class="meta-tag">Type: ${escapeHtml(lastGeneratedKP.kind.toUpperCase())}</span>
+        `;
+        showToast(`Generated ${lastGeneratedKP.algoName} keypair!`, 'success');
+      } catch (e) {
+        showToast(e.message || 'Keypair generation failed', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    const dlText = (txt, name) => {
+      if (!txt) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+      a.download = name;
+      a.click();
+    };
+    $('pki-copy-pub').addEventListener('click', () => { if ($('pki-pub-out').value) { navigator.clipboard.writeText($('pki-pub-out').value); showToast('Public key copied!', 'success'); } });
+    $('pki-copy-priv').addEventListener('click', () => { if ($('pki-priv-out').value) { navigator.clipboard.writeText($('pki-priv-out').value); showToast('Private key copied!', 'info'); } });
+    $('pki-dl-pub').addEventListener('click', () => dlText($('pki-pub-out').value, `kryptos_${lastGeneratedKP?.algo || 'key'}_public.${$('pki-gen-format').value}`));
+    $('pki-dl-priv').addEventListener('click', () => dlText($('pki-priv-out').value, `kryptos_${lastGeneratedKP?.algo || 'key'}_private.${$('pki-gen-format').value}`));
+
+    $('pki-use-in-ops').addEventListener('click', () => {
+      if (!lastGeneratedKP) return;
+      if (lastGeneratedKP.kind === 'derive') {
+        $('pki-kex-algo').value = lastGeneratedKP.algo;
+        $('pki-kex-priv').value = $('pki-priv-out').value;
+        document.querySelector('#pki-mode-tabs .cat-btn[data-pki-mode="kex"]')?.click();
+        showToast('Private key loaded into Key Agreement', 'info');
+      } else {
+        $('pki-ops-algo').value = lastGeneratedKP.algo;
+        $('pki-ops-algo').dispatchEvent(new Event('change'));
+        $('pki-ops-priv').value = $('pki-priv-out').value;
+        $('pki-ops-pub').value = $('pki-pub-out').value;
+        document.querySelector('#pki-mode-tabs .cat-btn[data-pki-mode="ops"]')?.click();
+        showToast('Keys loaded into Sign / Encrypt workbench', 'info');
+      }
+    });
+
+    // Sign/Verify & RSA-OAEP Ops
+    const opsAlgoEl = $('pki-ops-algo');
+    const opsStatus = $('pki-ops-status');
+    function syncOpsLabels() {
+      const isEnc = opsAlgoEl.value.startsWith('rsa-oaep');
+      $('pki-ops-primary-label').textContent = isEnc ? 'ENCRYPT (PUBLIC KEY)' : 'SIGN MESSAGE';
+      $('pki-ops-secondary-btn').textContent = isEnc ? 'Decrypt (Private Key)' : 'Verify Signature';
+      opsStatus.className = 'compare-result';
+      opsStatus.textContent = '';
+    }
+    opsAlgoEl.addEventListener('change', syncOpsLabels);
+
+    $('pki-ops-primary-btn').addEventListener('click', async () => {
+      const algo = opsAlgoEl.value;
+      const msg = $('pki-ops-msg').value;
+      if (!msg) { showToast('Enter a message first', 'error'); return; }
+      try {
+        if (algo.startsWith('rsa-oaep')) {
+          const ct = await PKIEngine.rsaEncrypt(msg, $('pki-ops-pub').value, algo);
+          $('pki-ops-sig').value = ct;
+          opsStatus.className = 'compare-result match';
+          opsStatus.textContent = `🔒 Encrypted with ${algo.toUpperCase()} (${ct.length} Base64 chars)`;
+          showToast('Encrypted with RSA-OAEP!', 'success');
+        } else {
+          const sig = await PKIEngine.signMessage(msg, $('pki-ops-priv').value, algo);
+          $('pki-ops-sig').value = sig;
+          opsStatus.className = 'compare-result match';
+          opsStatus.textContent = `✍️ Signed with ${algo.toUpperCase()} (${sig.length} Base64 chars)`;
+          showToast('Signature generated!', 'success');
+        }
+      } catch (e) {
+        opsStatus.className = 'compare-result no-match';
+        opsStatus.textContent = '❌ ' + e.message;
+        showToast(e.message, 'error');
+      }
+    });
+
+    $('pki-ops-secondary-btn').addEventListener('click', async () => {
+      const algo = opsAlgoEl.value;
+      const sigOrCt = $('pki-ops-sig').value.trim();
+      if (!sigOrCt) { showToast('Enter signature or ciphertext first', 'error'); return; }
+      try {
+        if (algo.startsWith('rsa-oaep')) {
+          const pt = await PKIEngine.rsaDecrypt(sigOrCt, $('pki-ops-priv').value, algo);
+          $('pki-ops-msg').value = pt;
+          opsStatus.className = 'compare-result match';
+          opsStatus.textContent = '🔓 RSA-OAEP decryption succeeded!';
+          showToast('Decrypted!', 'success');
+        } else {
+          const msg = $('pki-ops-msg').value;
+          const res = await PKIEngine.verifyMessage(msg, sigOrCt, $('pki-ops-pub').value, algo);
+          opsStatus.className = res.valid ? 'compare-result match' : 'compare-result no-match';
+          opsStatus.textContent = res.valid ? `✅ VALID SIGNATURE (${res.algo})` : `❌ INVALID SIGNATURE — Message or signature was altered (${res.algo})`;
+          showToast(res.valid ? 'Signature is VALID!' : 'Signature is INVALID!', res.valid ? 'success' : 'error');
+        }
+      } catch (e) {
+        opsStatus.className = 'compare-result no-match';
+        opsStatus.textContent = '❌ ' + e.message;
+        showToast(e.message, 'error');
+      }
+    });
+
+    $('pki-ops-copy-sig').addEventListener('click', () => {
+      if ($('pki-ops-sig').value) { navigator.clipboard.writeText($('pki-ops-sig').value); showToast('Copied!', 'success'); }
+    });
+
+    // ECDH / X25519 Key Agreement
+    $('pki-kex-demo-btn').addEventListener('click', async () => {
+      const algo = $('pki-kex-algo').value;
+      try {
+        const [alice, bob] = await Promise.all([PKIEngine.generateKeyPair(algo), PKIEngine.generateKeyPair(algo)]);
+        $('pki-kex-priv').value = alice.privatePem;
+        $('pki-kex-pub').value = bob.publicPem;
+        showToast(`Loaded demo Alice Private + Bob Public (${algo.toUpperCase()})`, 'info');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+
+    $('pki-kex-derive-btn').addEventListener('click', async () => {
+      try {
+        const res = await PKIEngine.deriveSharedSecret(
+          $('pki-kex-priv').value,
+          $('pki-kex-pub').value,
+          $('pki-kex-algo').value,
+          $('pki-kex-info').value || 'KRYPTOS-SESSION-v1'
+        );
+        $('pki-kex-results').style.display = 'grid';
+        $('pki-kex-bits').textContent = res.bits + '-bit';
+        $('pki-kex-raw').textContent = res.rawSecretHex;
+        $('pki-kex-hkdf').textContent = res.hkdfSessionKeyHex;
+        showToast('Shared secret & HKDF-SHA256 session key derived!', 'success');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+    $('pki-kex-copy-raw').addEventListener('click', () => { navigator.clipboard.writeText($('pki-kex-raw').textContent); showToast('Copied raw secret!', 'success'); });
+    $('pki-kex-copy-hkdf').addEventListener('click', () => { navigator.clipboard.writeText($('pki-kex-hkdf').textContent); showToast('Copied HKDF session key!', 'success'); });
+
+    // X.509 & SSH Inspector
+    $('pki-inspect-sample').addEventListener('click', () => {
+      $('pki-inspect-input').value = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl demo@kryptos.lab';
+      showToast('Loaded sample OpenSSH Ed25519 public key', 'info');
+    });
+
+    $('pki-inspect-btn').addEventListener('click', async () => {
+      const raw = $('pki-inspect-input').value.trim();
+      const out = $('pki-inspect-results');
+      if (!raw) { showToast('Paste an X.509 PEM certificate or SSH public key', 'error'); return; }
+      try {
+        if (/^(ssh-|ecdsa-sha2-|sk-ssh-)/.test(raw)) {
+          const s = await PKIEngine.inspectSSHKey(raw);
+          out.innerHTML = `
+            <div class="pki-inspect-card">
+              <div class="pki-inspect-head">
+                <h3>🔑 OpenSSH Public Key</h3>
+                <span class="algo-badge verified">${escapeHtml(s.keyType)}${s.keyBits ? ' · ' + s.keyBits + '-bit' : ''}</span>
+              </div>
+              <div class="pki-kv-grid">
+                <div class="pki-kv"><div class="pki-kv-label">Key Type</div><div class="pki-kv-val">${escapeHtml(s.keyType)}</div></div>
+                <div class="pki-kv"><div class="pki-kv-label">Comment</div><div class="pki-kv-val">${escapeHtml(s.comment)}</div></div>
+                <div class="pki-kv full"><div class="pki-kv-label">SHA-256 Fingerprint (ssh-keygen -lf)</div><div class="pki-kv-val ok">${escapeHtml(s.fingerprintSha256)}</div></div>
+                <div class="pki-kv full"><div class="pki-kv-label">Legacy MD5 Fingerprint</div><div class="pki-kv-val">${escapeHtml(s.fingerprintMd5)}</div></div>
+              </div>
+            </div>`;
+          showToast('SSH public key fingerprinted!', 'success');
+        } else {
+          const c = await PKIEngine.inspectCertificate(raw);
+          const statusText = c.isExpired ? 'EXPIRED' : c.isNotYetValid ? 'NOT YET VALID' : `VALID (${c.daysRemaining}d left)`;
+          const statusCls = (c.isExpired || c.isNotYetValid) ? 'warn' : 'verified';
+          out.innerHTML = `
+            <div class="pki-inspect-card">
+              <div class="pki-inspect-head">
+                <h3>📜 X.509 Certificate (${escapeHtml(c.version)})</h3>
+                <span class="algo-badge ${statusCls}">${escapeHtml(statusText)}${c.isCA ? ' · CA' : ''}</span>
+              </div>
+              <div class="pki-kv-grid">
+                <div class="pki-kv full"><div class="pki-kv-label">Subject</div><div class="pki-kv-val">${escapeHtml(c.subject || '(empty)')}</div></div>
+                <div class="pki-kv full"><div class="pki-kv-label">Issuer</div><div class="pki-kv-val">${escapeHtml(c.issuer || '(empty)')}</div></div>
+                <div class="pki-kv"><div class="pki-kv-label">Valid From (Not Before)</div><div class="pki-kv-val">${escapeHtml(c.notBefore)}</div></div>
+                <div class="pki-kv"><div class="pki-kv-label">Valid Until (Not After)</div><div class="pki-kv-val ${c.isExpired ? 'err' : 'ok'}">${escapeHtml(c.notAfter)}</div></div>
+                <div class="pki-kv"><div class="pki-kv-label">Public Key</div><div class="pki-kv-val">${escapeHtml(c.publicKeyAlgorithm)}${c.keyBits ? ' (' + c.keyBits + '-bit)' : ''}</div></div>
+                <div class="pki-kv"><div class="pki-kv-label">Signature Algorithm</div><div class="pki-kv-val">${escapeHtml(c.signatureAlgorithm)}</div></div>
+                <div class="pki-kv full"><div class="pki-kv-label">Serial Number</div><div class="pki-kv-val">${escapeHtml(c.serialNumber)}</div></div>
+                ${c.sans.length ? `<div class="pki-kv full"><div class="pki-kv-label">Subject Alternative Names (SANs)</div><div class="pki-kv-val">${escapeHtml(c.sans.join(', '))}</div></div>` : ''}
+                <div class="pki-kv full"><div class="pki-kv-label">SHA-256 Fingerprint</div><div class="pki-kv-val ok">${escapeHtml(c.fingerprintSha256)}</div></div>
+                <div class="pki-kv full"><div class="pki-kv-label">SHA-1 Fingerprint</div><div class="pki-kv-val">${escapeHtml(c.fingerprintSha1)}</div></div>
+              </div>
+            </div>`;
+          showToast('X.509 certificate parsed!', 'success');
+        }
+      } catch (e) {
+        out.innerHTML = `<div class="compare-result no-match" style="display:block">❌ ${escapeHtml(e.message)}</div>`;
+        showToast(e.message, 'error');
+      }
+    });
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -1112,6 +1339,8 @@
       { icon: '🛡️', title: 'Modern Vault — AES-256-GCM & ChaCha20', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'text' }) },
       { icon: '📁', title: 'Local Binary File Vault (.kryptos)', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'file' }) },
       { icon: '⚙️', title: 'Expert / Raw Cipher Mode (Hex Key/IV)', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'raw' }) },
+      { icon: '🔑', title: 'PKI Keypair Generator (RSA, ECDSA, Ed25519, X25519)', cat: 'PKI', run: () => navigateToSection('pki') },
+      { icon: '📜', title: 'X.509 Certificate & SSH Key Inspector', cat: 'PKI', run: () => { navigateToSection('pki'); document.querySelector('#pki-mode-tabs .cat-btn[data-pki-mode="inspect"]')?.click(); } },
       { icon: '📊', title: 'Statistical Cryptanalysis & Auto-Detect', cat: 'Section', run: () => navigateToSection('analysis') },
       { icon: '🔑', title: 'Cryptographic Hashing (SHA-2, MD5, CRC-32)', cat: 'Section', run: () => navigateToSection('hash') },
       { icon: '💥', title: 'Universal Brute-Force Engine', cat: 'Section', run: () => navigateToSection('bruteforce') },

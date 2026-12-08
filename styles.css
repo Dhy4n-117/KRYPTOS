@@ -1327,6 +1327,38 @@ textarea::placeholder { color: var(--text-muted); }
 .mc-file-status.ok { color: var(--accent-green); }
 .mc-file-status.err { color: var(--accent-red); }
 
+/* ===== PKI & ASYMMETRIC SECTION ===== */
+.pki-pane { display: none; }
+.pki-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }
+.pki-dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pki-key-box { min-height: 190px; }
+.pki-btn-col { justify-content: flex-end; }
+.pki-action-row { display: flex; gap: 8px; align-items: center; }
+.pki-action-row .process-btn { flex: 1; }
+.pki-sec-btn { padding: 11px 16px; border-radius: var(--radius-sm); white-space: nowrap; }
+.pki-inspect-results { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+.pki-inspect-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pki-inspect-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.pki-inspect-head h3 { font-family: var(--font-display); font-size: 1.05rem; color: #fff; }
+.pki-kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+.pki-kv { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 14px; }
+.pki-kv.full { grid-column: 1 / -1; }
+.pki-kv-label { font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; }
+.pki-kv-val { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-cyan); word-break: break-all; line-height: 1.5; }
+.pki-kv-val.ok { color: var(--accent-green); }
+.pki-kv-val.err { color: var(--accent-red); }
+@media (max-width: 960px) { .pki-dual-grid { grid-template-columns: 1fr; } }
+
 /* ===== ANALYSIS SECTION ===== */
 .analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 20px; }
 .analysis-card {

@@ -25,6 +25,13 @@
 - **Verified with Test Vectors** — run `node tests/crypto.test.js` (RFC 8439 + OpenSSL CLI interop)
 - See [ROADMAP.md](ROADMAP.md) for the full 6-phase modern cryptography plan.
 
+### 🔑 Asymmetric Cryptography, Signatures & PKI (Phase 2)
+- **Keypair Generator** — RSA-OAEP (2048/4096), RSA-PSS, ECDSA (P-256/P-384), Ed25519, ECDH (P-256/P-384), and X25519 with **PEM (SPKI/PKCS#8)** and **JWK** export
+- **Digital Signatures & RSA-OAEP** — Sign/verify messages and encrypt/decrypt payloads using PEM or JWK keys
+- **Key Agreement (ECDH / X25519)** — Derive raw shared secrets and 256-bit **HKDF-SHA256** session keys
+- **X.509 & OpenSSH Inspector** — Pure-JS ASN.1 DER certificate parser (Subject, Issuer, Validity, SANs, SHA-256/SHA-1 fingerprints) and OpenSSH public key fingerprinter (`SHA256:...` & `MD5:...`)
+- **Verified Test Suite** — run `node tests/pki.test.js` (includes live OpenSSL X.509 cross-checks)
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|

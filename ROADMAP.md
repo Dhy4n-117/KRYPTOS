@@ -22,11 +22,12 @@ KRYPTOS is growing from a classical cryptanalysis toolkit into a **modern, real-
 - [x] Auto-Detect recognises KRYPTOS envelopes and OpenSSL `Salted__` payloads
 - [x] Automated RFC 8439 + OpenSSL CLI interoperability test suite (`tests/crypto.test.js`)
 
-## ⏳ Phase 2: Asymmetric Crypto, Signatures & PKI
-- [ ] RSA-OAEP encryption and RSA-PSS signatures (keygen, PEM/JWK import and export)
-- [ ] ECDSA (P-256/P-384) and Ed25519 sign/verify; ECDH / X25519 key agreement
-- [ ] X.509 certificate and PEM/DER (ASN.1) inspector: subject, issuer, validity, fingerprints
-- [ ] SSH public key fingerprinting
+## ✅ Phase 2: Asymmetric Crypto, Signatures & PKI
+- [x] RSA-OAEP encryption and RSA-PSS signatures (keygen, PEM/JWK import and export)
+- [x] ECDSA (P-256/P-384) and Ed25519 sign/verify; ECDH / X25519 key agreement with HKDF-SHA256
+- [x] X.509 certificate and PEM/DER (ASN.1) inspector: subject, issuer, SANs, validity, SHA-256/SHA-1 fingerprints
+- [x] OpenSSH public key wire parser and SHA-256 / MD5 fingerprinting
+- [x] Automated PKI + OpenSSL X.509 verification test suite (`tests/pki.test.js`)
 
 ## ⏳ Phase 3: Web Security, Tokens & Developer Forensics
 - [ ] JWT debugger: decode, check expiry, verify HS/RS/ES signatures, and audit for `alg:none`

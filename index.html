@@ -64,6 +64,10 @@
                     <span class="nav-label">Modern</span>
                     <span class="nav-pill-tag">AEAD</span>
                 </button>
+                <button class="nav-btn" data-section="pki" id="nav-pki">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    <span class="nav-label">PKI</span>
+                </button>
                 <button class="nav-btn" data-section="cipher" id="nav-cipher">
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                     <span class="nav-label">Ciphers</span>
@@ -266,11 +270,12 @@
                     <span class="bento-link">Analyze Ciphertext →</span>
                 </div>
 
-                <div class="bento-card spotlight-card" data-goto="hash">
+                <div class="bento-card spotlight-card" data-goto="pki">
                     <div class="bento-icon-wrap indigo">🔑</div>
-                    <h4>Multi-Hash &amp; Integrity Check</h4>
-                    <p>Compute MD5, SHA-1, SHA-256, SHA-384, SHA-512, and CRC-32 simultaneously with instant constant-visual hash verification.</p>
-                    <span class="bento-link">Generate Hashes →</span>
+                    <div class="bento-badge">PHASE 2 LIVE</div>
+                    <h4>Asymmetric PKI, Signatures &amp; X.509</h4>
+                    <p>Generate RSA-OAEP/PSS, ECDSA, Ed25519, and X25519 keys in PEM/JWK, sign &amp; verify payloads, derive shared secrets, and inspect X.509 &amp; SSH keys.</p>
+                    <span class="bento-link">Open PKI Workbench →</span>
                 </div>
             </div>
 
@@ -281,7 +286,7 @@
                         <span class="section-eyebrow">ENGINEERING ROADMAP</span>
                         <h3>Building the ultimate open-source browser crypto suite</h3>
                     </div>
-                    <span class="roadmap-progress-pill">Phase 1 / 6 Complete</span>
+                    <span class="roadmap-progress-pill">Phase 2 / 6 Complete</span>
                 </div>
                 <div class="roadmap-track">
                     <div class="roadmap-step done">
@@ -289,7 +294,7 @@
                         <strong>Symmetric AEAD</strong>
                         <span>AES-GCM, ChaCha20, File Vault</span>
                     </div>
-                    <div class="roadmap-step">
+                    <div class="roadmap-step done">
                         <span class="step-num">02</span>
                         <strong>PKI &amp; Signatures</strong>
                         <span>RSA, ECDSA, Ed25519, X.509</span>
@@ -657,6 +662,215 @@
             </div>
         </section>
 
+        <!-- ==================== PKI & ASYMMETRIC CRYPTO SECTION ==================== -->
+        <section id="section-pki" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">PHASE 2 · ASYMMETRIC &amp; PKI</span>
+                    <h2>🔑 Public-Key Cryptography &amp; X.509 Inspector</h2>
+                    <p class="section-desc">Generate RSA, ECDSA, Ed25519, and X25519 keypairs in PEM/JWK, sign &amp; verify messages, derive shared secrets, and inspect X.509 certificates or SSH keys.</p>
+                </div>
+            </div>
+
+            <div class="cipher-categories" id="pki-mode-tabs">
+                <button class="cat-btn active" data-pki-mode="keygen"><span class="cat-icon">⚡</span><span>Keypair Generator</span></button>
+                <button class="cat-btn" data-pki-mode="ops"><span class="cat-icon">✍️</span><span>Sign / Verify &amp; RSA</span></button>
+                <button class="cat-btn" data-pki-mode="kex"><span class="cat-icon">🤝</span><span>Key Agreement (ECDH / X25519)</span></button>
+                <button class="cat-btn" data-pki-mode="inspect"><span class="cat-icon">📜</span><span>X.509 &amp; SSH Inspector</span></button>
+            </div>
+
+            <!-- PKI Mode 1: Keypair Generator -->
+            <div class="pki-pane active" id="pki-pane-keygen">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="pki-gen-algo">Algorithm</label>
+                        <select id="pki-gen-algo">
+                            <option value="ed25519" selected>Ed25519 (Modern Signatures)</option>
+                            <option value="ecdsa-p256">ECDSA P-256 (SHA-256 Signatures)</option>
+                            <option value="ecdsa-p384">ECDSA P-384 (SHA-384 Signatures)</option>
+                            <option value="rsa-pss-2048">RSA-PSS 2048-bit (Signatures)</option>
+                            <option value="rsa-oaep-2048">RSA-OAEP 2048-bit (Encryption)</option>
+                            <option value="rsa-oaep-4096">RSA-OAEP 4096-bit (Encryption)</option>
+                            <option value="x25519">X25519 (Curve25519 Key Agreement)</option>
+                            <option value="ecdh-p256">ECDH P-256 (Key Agreement)</option>
+                            <option value="ecdh-p384">ECDH P-384 (Key Agreement)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="pki-gen-format">Export Format</label>
+                        <select id="pki-gen-format">
+                            <option value="pem" selected>PEM (SPKI / PKCS#8)</option>
+                            <option value="jwk">JWK (JSON Web Key)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <button id="pki-gen-btn" class="process-btn">
+                            <span class="process-text">GENERATE KEYPAIR</span>
+                            <span class="process-icon">⚡</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pki-dual-grid">
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot output"></span>Public Key</h3>
+                            <div class="panel-actions">
+                                <button id="pki-copy-pub" class="mini-btn" title="Copy Public Key">📋</button>
+                                <button id="pki-dl-pub" class="mini-btn" title="Download Public Key">💾</button>
+                            </div>
+                        </div>
+                        <textarea id="pki-pub-out" placeholder="Generated public key (PEM or JWK) will appear here..." readonly spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot hash"></span>Private Key (Keep Secret)</h3>
+                            <div class="panel-actions">
+                                <button id="pki-copy-priv" class="mini-btn" title="Copy Private Key">📋</button>
+                                <button id="pki-dl-priv" class="mini-btn" title="Download Private Key">💾</button>
+                            </div>
+                        </div>
+                        <textarea id="pki-priv-out" placeholder="Generated private key (PEM or JWK) will appear here..." readonly spellcheck="false"></textarea>
+                    </div>
+                </div>
+
+                <div class="algo-info-card mc-meta-card spotlight-card" id="pki-gen-meta" style="display:none">
+                    <div class="info-header">
+                        <h4 id="pki-gen-meta-title">Keypair Ready</h4>
+                        <span class="algo-badge verified">WEB CRYPTO CSPRNG</span>
+                    </div>
+                    <div class="algo-meta" id="pki-gen-meta-tags"></div>
+                    <button id="pki-use-in-ops" class="run-btn">Load Keys into Workbench →</button>
+                </div>
+            </div>
+
+            <!-- PKI Mode 2: Sign / Verify & RSA-OAEP -->
+            <div class="pki-pane" id="pki-pane-ops">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="pki-ops-algo">Operation Algorithm</label>
+                        <select id="pki-ops-algo">
+                            <option value="ed25519" selected>Ed25519 (Sign / Verify)</option>
+                            <option value="ecdsa-p256">ECDSA P-256 (Sign / Verify)</option>
+                            <option value="ecdsa-p384">ECDSA P-384 (Sign / Verify)</option>
+                            <option value="rsa-pss-2048">RSA-PSS 2048 (Sign / Verify)</option>
+                            <option value="rsa-oaep-2048">RSA-OAEP 2048 (Encrypt / Decrypt)</option>
+                            <option value="rsa-oaep-4096">RSA-OAEP 4096 (Encrypt / Decrypt)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>Quick Action</label>
+                        <div class="pki-action-row">
+                            <button id="pki-ops-primary-btn" class="process-btn">
+                                <span class="process-text" id="pki-ops-primary-label">SIGN MESSAGE</span>
+                                <span class="process-icon">✍️</span>
+                            </button>
+                            <button id="pki-ops-secondary-btn" class="run-btn pki-sec-btn">Verify Signature</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pki-dual-grid">
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header"><h3><span class="header-dot"></span>Message / Plaintext</h3></div>
+                        <textarea id="pki-ops-msg" placeholder="Enter message to sign, verify, or encrypt..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot output"></span>Signature / Ciphertext (Base64)</h3>
+                            <div class="panel-actions">
+                                <button id="pki-ops-copy-sig" class="mini-btn" title="Copy">📋</button>
+                            </div>
+                        </div>
+                        <textarea id="pki-ops-sig" placeholder="Generated Base64 signature or RSA-OAEP ciphertext (or paste here to verify/decrypt)..." spellcheck="false"></textarea>
+                    </div>
+                </div>
+
+                <div class="pki-dual-grid" style="margin-top:16px">
+                    <div class="workbench-panel spotlight-card pki-key-box">
+                        <div class="panel-header"><h3><span class="header-dot hash"></span>Private Key (for Sign / Decrypt · PEM or JWK)</h3></div>
+                        <textarea id="pki-ops-priv" placeholder="Paste -----BEGIN PRIVATE KEY----- or JWK..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card pki-key-box">
+                        <div class="panel-header"><h3><span class="header-dot output"></span>Public Key (for Verify / Encrypt · PEM or JWK)</h3></div>
+                        <textarea id="pki-ops-pub" placeholder="Paste -----BEGIN PUBLIC KEY----- or JWK..." spellcheck="false"></textarea>
+                    </div>
+                </div>
+                <div class="compare-result" id="pki-ops-status"></div>
+            </div>
+
+            <!-- PKI Mode 3: Key Agreement (ECDH / X25519) -->
+            <div class="pki-pane" id="pki-pane-kex">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="pki-kex-algo">Key Agreement Curve</label>
+                        <select id="pki-kex-algo">
+                            <option value="x25519" selected>X25519 (Curve25519 · Recommended)</option>
+                            <option value="ecdh-p256">ECDH P-256</option>
+                            <option value="ecdh-p384">ECDH P-384</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="pki-kex-info">HKDF Context Info</label>
+                        <input type="text" id="pki-kex-info" value="KRYPTOS-SESSION-v1" spellcheck="false">
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <div class="pki-action-row">
+                            <button id="pki-kex-derive-btn" class="process-btn">
+                                <span class="process-text">DERIVE SHARED KEY</span>
+                                <span class="process-icon">🤝</span>
+                            </button>
+                            <button id="pki-kex-demo-btn" class="run-btn pki-sec-btn">Demo Pair</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pki-dual-grid">
+                    <div class="workbench-panel spotlight-card pki-key-box">
+                        <div class="panel-header"><h3><span class="header-dot hash"></span>Your Private Key (PEM or JWK)</h3></div>
+                        <textarea id="pki-kex-priv" placeholder="Paste your private key..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card pki-key-box">
+                        <div class="panel-header"><h3><span class="header-dot output"></span>Peer Public Key (PEM or JWK)</h3></div>
+                        <textarea id="pki-kex-pub" placeholder="Paste peer's public key..." spellcheck="false"></textarea>
+                    </div>
+                </div>
+
+                <div class="hash-results-area" id="pki-kex-results" style="margin-top:18px;display:none">
+                    <div class="hash-result-card spotlight-card">
+                        <div class="hash-label">Raw Secret <span class="hash-bits" id="pki-kex-bits">256-bit</span></div>
+                        <div class="hash-value" id="pki-kex-raw">—</div>
+                        <button class="hash-copy-btn" id="pki-kex-copy-raw">Copy</button>
+                    </div>
+                    <div class="hash-result-card spotlight-card">
+                        <div class="hash-label">HKDF-SHA256 <span class="hash-bits">AES-256 Key</span></div>
+                        <div class="hash-value" id="pki-kex-hkdf">—</div>
+                        <button class="hash-copy-btn" id="pki-kex-copy-hkdf">Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PKI Mode 4: X.509 & SSH Inspector -->
+            <div class="pki-pane" id="pki-pane-inspect">
+                <div class="hash-input-area spotlight-card">
+                    <div class="panel-header">
+                        <h3><span class="header-dot"></span>X.509 PEM Certificate or OpenSSH Public Key</h3>
+                        <div class="panel-actions">
+                            <button id="pki-inspect-sample" class="mini-btn" title="Load sample SSH Ed25519 key">💡</button>
+                        </div>
+                    </div>
+                    <textarea id="pki-inspect-input" placeholder="Paste -----BEGIN CERTIFICATE----- (X.509 PEM) OR ssh-ed25519 / ssh-rsa public key line..." spellcheck="false"></textarea>
+                    <button id="pki-inspect-btn" class="process-btn hash-process">
+                        <span class="process-text">INSPECT CERTIFICATE / SSH KEY</span>
+                        <span class="process-icon">🔍</span>
+                    </button>
+                </div>
+                <div class="pki-inspect-results" id="pki-inspect-results"></div>
+            </div>
+        </section>
+
         <!-- ==================== ANALYSIS SECTION ==================== -->
         <section id="section-analysis" class="section">
             <div class="section-hero">
@@ -927,6 +1141,7 @@
     <script src="ciphers.js"></script>
     <script src="chacha20.js"></script>
     <script src="modern-crypto.js"></script>
+    <script src="pki.js"></script>
     <script src="analysis.js"></script>
     <script src="hashing.js"></script>
     <script src="bruteforce.js"></script>
