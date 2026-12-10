@@ -153,6 +153,21 @@ const AnalysisEngine = {
     } else if (/^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com)\s+[A-Za-z0-9+/=]+/.test(trimmed)) {
       results.push({ type: 'OpenSSH Public Key', confidence: 'high', decoded: 'Detected OpenSSH public key. Paste it into PKI & Keys → Inspector to compute its SHA256 and MD5 fingerprints.' });
     }
+    // JWT (JSON Web Token) detection
+    if (/^eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(trimmed)) {
+      let summary = 'Detected JSON Web Token (JWT). Open the Tokens tab to inspect claims, audit security, verify signatures, or test weak HMAC secrets.';
+      if (typeof JWTEngine !== 'undefined') {
+        try {
+          const d = JWTEngine.decode(trimmed);
+          summary = `JWT (${d.header.alg || 'unknown'}) | Claims: ${Object.keys(d.payload).join(', ')} | ${d.expiryStatus.label}. Open Tokens tab to verify/audit.`;
+        } catch {}
+      }
+      results.push({ type: 'JSON Web Token (JWT)', confidence: 'high', decoded: summary });
+    }
+    // Gzip Base64 detection (magic bytes 1f 8b -> "H4sI")
+    if (trimmed.startsWith('H4sI') && /^[A-Za-z0-9+/=]+$/.test(trimmed)) {
+      results.push({ type: 'Gzip Compressed (Base64)', confidence: 'high', decoded: 'Detected Base64-encoded Gzip payload (magic 0x1F8B). Decompress it in the Tokens & Forensics → Compression tab.' });
+    }
     // Hash fingerprint detection
     if (/^[0-9a-fA-F]+$/.test(trimmed)) {
       const hashTypes = {

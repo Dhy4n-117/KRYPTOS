@@ -25,6 +25,10 @@ const CipherEngine = {
       {id:'html',name:'HTML Entities',desc:'Converts to HTML character entities.',security:'None',type:'Encoding',keyLabel:'None'},
       {id:'unicode',name:'Unicode Escape',desc:'Converts to \\uXXXX format.',security:'None',type:'Encoding',keyLabel:'None'},
       {id:'morse',name:'Morse Code',desc:'Encodes text as dots and dashes.',security:'None',type:'Encoding',keyLabel:'None'},
+      {id:'base58',name:'Base58',desc:'Bitcoin/Solana Base58 encoding (omits 0, O, I, l).',security:'None',type:'Encoding',keyLabel:'None'},
+      {id:'base85',name:'Ascii85 / Base85',desc:'Compact binary-to-ASCII encoding (25% overhead).',security:'None',type:'Encoding',keyLabel:'None'},
+      {id:'bech32',name:'Bech32',desc:'BIP-173 checksummed encoding with human-readable prefix.',security:'None',type:'Encoding',keyLabel:'HRP Prefix'},
+      {id:'punycode',name:'Punycode (IDNA)',desc:'RFC 3492 internationalized domain encoding (xn--).',security:'None',type:'Encoding',keyLabel:'None'},
     ],
     modern: [
       {id:'xor',name:'XOR',desc:'Bitwise XOR with a key.',security:'Low',type:'Stream',keyLabel:'Key'},
@@ -68,6 +72,10 @@ const CipherEngine = {
         case 'html': return encrypt ? this.htmlEncode(text) : this.htmlDecode(text);
         case 'unicode': return encrypt ? this.unicodeEncode(text) : this.unicodeDecode(text);
         case 'morse': return encrypt ? this.morseEncode(text) : this.morseDecode(text);
+        case 'base58': return encrypt ? ModernEncodings.base58Encode(text) : ModernEncodings.base58Decode(text);
+        case 'base85': return encrypt ? ModernEncodings.base85Encode(text) : ModernEncodings.base85Decode(text);
+        case 'bech32': return encrypt ? ModernEncodings.bech32Encode(text, key||'kryptos') : ModernEncodings.bech32Decode(text).text;
+        case 'punycode': return encrypt ? ModernEncodings.punycodeEncode(text) : ModernEncodings.punycodeDecode(text);
         case 'xor': return this.xorCipher(text, key||'KEY');
         case 'rot47': return this.rot47(text);
         case 'a1z26': return encrypt ? this.a1z26Encode(text) : this.a1z26Decode(text);
