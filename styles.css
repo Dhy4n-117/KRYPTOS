@@ -1359,6 +1359,27 @@ textarea::placeholder { color: var(--text-muted); }
 .pki-kv-val.err { color: var(--accent-red); }
 @media (max-width: 960px) { .pki-dual-grid { grid-template-columns: 1fr; } }
 
+/* ===== TOKENS, JWT & HMAC ===== */
+.tok-pane { display: none; }
+.tok-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }
+.hmac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+.jwt-audit-list { display: flex; flex-direction: column; gap: 8px; }
+.jwt-finding {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent-cyan);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.jwt-finding.critical { border-left-color: var(--accent-red); background: rgba(244, 63, 94, 0.08); }
+.jwt-finding.warn { border-left-color: var(--accent-orange); background: rgba(245, 158, 11, 0.08); }
+.jwt-finding.ok { border-left-color: var(--accent-green); background: rgba(16, 185, 129, 0.07); }
+.jwt-finding strong { font-family: var(--font-mono); font-size: 0.78rem; color: #fff; }
+.jwt-finding span { font-size: 0.78rem; color: var(--text-secondary); }
+
 /* ===== ANALYSIS SECTION ===== */
 .analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 20px; }
 .analysis-card {

@@ -32,6 +32,12 @@
 - **X.509 & OpenSSH Inspector** — Pure-JS ASN.1 DER certificate parser (Subject, Issuer, Validity, SANs, SHA-256/SHA-1 fingerprints) and OpenSSH public key fingerprinter (`SHA256:...` & `MD5:...`)
 - **Verified Test Suite** — run `node tests/pki.test.js` (includes live OpenSSL X.509 cross-checks)
 
+### 🎫 Web Security, Tokens & Developer Forensics (Phase 3)
+- **JWT Debugger & Auditor** — Decode Header/Payload, check `exp`/`nbf`/`iat`, flag `alg:none` and insecure claims, verify **HS256/384/512**, **RS256/384/512**, and **ES256/384** signatures, and audit weak HMAC secrets
+- **Modern Hashes, HMAC & HKDF** — Pure-JS **SHA3-256**, **Keccak-256**, and **BLAKE2b-512** + Web Crypto **HMAC** and **HKDF** calculator
+- **Modern Encodings & Streams** — **Base58**, **Ascii85/Base85**, **Bech32 (BIP-173)**, **Punycode (RFC 3492)**, and **Gzip/Deflate** via native `CompressionStream`
+- **Verified Test Suite** — run `node tests/phase3.test.js`
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|

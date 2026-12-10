@@ -544,15 +544,50 @@
     $('hash-sha256-value').textContent = results.sha256;
     $('hash-sha384-value').textContent = results.sha384;
     $('hash-sha512-value').textContent = results.sha512;
+    if ($('hash-sha3-value')) $('hash-sha3-value').textContent = results.sha3_256;
+    if ($('hash-keccak-value')) $('hash-keccak-value').textContent = results.keccak256;
+    if ($('hash-blake2b-value')) $('hash-blake2b-value').textContent = results.blake2b512;
     $('hash-crc32-value').textContent = results.crc32;
-    showToast('Hashes generated!', 'success');
+    showToast('All 9 cryptographic hashes generated!', 'success');
   });
 
   document.querySelectorAll('.hash-copy-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const val = $('hash-' + btn.dataset.hash + '-value').textContent;
+      if (!btn.dataset.hash) return;
+      const el = $('hash-' + btn.dataset.hash + '-value');
+      const val = el?.textContent;
       if (val && val !== '—') { navigator.clipboard.writeText(val); showToast('Hash copied!', 'success'); }
     });
+  });
+
+  // HMAC & HKDF handlers
+  $('run-hmac-btn')?.addEventListener('click', async () => {
+    const msg = $('hash-input').value;
+    const secret = $('hmac-secret').value;
+    const algo = $('hmac-algo').value;
+    const out = $('hmac-hkdf-result');
+    if (!msg || !secret) { showToast('Enter input text above and a secret key', 'error'); return; }
+    try {
+      const mac = await HashEngine.hmac(msg, secret, algo);
+      out.className = 'compare-result match';
+      out.textContent = `HMAC-${algo}: ${mac}`;
+      showToast(`HMAC-${algo} computed!`, 'success');
+    } catch (e) { out.className = 'compare-result no-match'; out.textContent = '❌ ' + e.message; }
+  });
+
+  $('run-hkdf-btn')?.addEventListener('click', async () => {
+    const ikm = $('hmac-secret').value || $('hash-input').value;
+    const salt = $('hkdf-salt').value;
+    const info = $('hkdf-info').value;
+    const algo = $('hmac-algo').value;
+    const out = $('hmac-hkdf-result');
+    if (!ikm) { showToast('Enter IKM (Secret Key or Input Text)', 'error'); return; }
+    try {
+      const keyHex = await HashEngine.hkdf(ikm, salt, info, 32, algo);
+      out.className = 'compare-result match';
+      out.textContent = `HKDF-${algo} (32 B): ${keyHex}`;
+      showToast('HKDF 256-bit key derived!', 'success');
+    } catch (e) { out.className = 'compare-result no-match'; out.textContent = '❌ ' + e.message; }
   });
 
   $('compare-btn').addEventListener('click', () => {
@@ -1262,6 +1297,135 @@
     });
   }
 
+  // ===== TOKENS & FORENSICS WORKBENCH (PHASE 3) =====
+  if ($('section-tokens')) {
+    document.querySelectorAll('#tok-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tok-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tok-pane').forEach(p => p.classList.remove('active'));
+        $('tok-pane-' + btn.dataset.tokMode)?.classList.add('active');
+      });
+    });
+
+    if (typeof JWTEngine !== 'undefined') {
+      const jwtInput = $('jwt-input');
+      const jwtHdr = $('jwt-header-out');
+      const jwtPay = $('jwt-payload-out');
+      const jwtBadge = $('jwt-expiry-badge');
+      const jwtAudit = $('jwt-audit-list');
+      const jwtRes = $('jwt-verify-result');
+
+      function decodeLiveJwt() {
+        const raw = jwtInput.value.trim();
+        jwtRes.className = 'compare-result';
+        jwtRes.textContent = '';
+        if (!raw) {
+          jwtHdr.value = ''; jwtPay.value = ''; jwtAudit.innerHTML = ''; jwtBadge.style.display = 'none';
+          return;
+        }
+        try {
+          const d = JWTEngine.decode(raw);
+          jwtHdr.value = JSON.stringify(d.header, null, 2);
+          jwtPay.value = JSON.stringify(d.payload, null, 2);
+          jwtBadge.style.display = 'inline-block';
+          jwtBadge.textContent = d.expiryStatus.label;
+          jwtBadge.className = 'algo-badge ' + (d.expiryStatus.state === 'active' ? 'verified' : d.expiryStatus.state === 'expired' ? 'warn' : '');
+          jwtAudit.innerHTML = d.findings.map(f => `
+            <div class="jwt-finding ${escapeHtml(f.severity)}">
+              <strong>[${escapeHtml(f.severity.toUpperCase())}] ${escapeHtml(f.title)}</strong>
+              <span>${escapeHtml(f.detail)}</span>
+            </div>`).join('');
+        } catch (e) {
+          jwtHdr.value = '';
+          jwtPay.value = '';
+          jwtBadge.style.display = 'none';
+          jwtAudit.innerHTML = `<div class="jwt-finding critical"><strong>Parse Error</strong><span>${escapeHtml(e.message)}</span></div>`;
+        }
+      }
+
+      jwtInput.addEventListener('input', decodeLiveJwt);
+
+      $('jwt-sample-btn').addEventListener('click', async () => {
+        const now = Math.floor(Date.now() / 1000);
+        const tok = await JWTEngine.signHS({ sub: '117', name: 'Dhy4n', role: 'security-researcher', iat: now, exp: now + 3600 }, 'jwt_secret', 'HS256');
+        jwtInput.value = tok;
+        decodeLiveJwt();
+        showToast('Generated sample HS256 JWT (secret: jwt_secret)', 'info');
+      });
+
+      $('jwt-verify-btn').addEventListener('click', async () => {
+        try {
+          const res = await JWTEngine.verify(jwtInput.value, $('jwt-verify-key').value);
+          jwtRes.className = res.valid ? 'compare-result match' : 'compare-result no-match';
+          jwtRes.textContent = (res.valid ? '✅ ' : '❌ ') + `${res.reason} (${res.alg})`;
+          showToast(res.valid ? 'JWT signature verified!' : 'JWT verification failed', res.valid ? 'success' : 'error');
+        } catch (e) {
+          jwtRes.className = 'compare-result no-match';
+          jwtRes.textContent = '❌ ' + e.message;
+          showToast(e.message, 'error');
+        }
+      });
+
+      $('jwt-audit-secret-btn').addEventListener('click', async () => {
+        const btn = $('jwt-audit-secret-btn');
+        btn.disabled = true;
+        jwtRes.className = 'compare-result match';
+        jwtRes.textContent = 'Auditing HMAC token against common weak secrets...';
+        try {
+          const res = await JWTEngine.crackWeakSecret(jwtInput.value);
+          if (res.found) {
+            jwtRes.className = 'compare-result no-match';
+            jwtRes.textContent = `⚠️ WEAK SECRET FOUND: "${res.secret}" (matched in ${res.tested} attempts / ${res.elapsedMs}ms)`;
+            $('jwt-verify-key').value = res.secret;
+            showToast(`Weak secret found: "${res.secret}"`, 'error');
+          } else {
+            jwtRes.className = 'compare-result match';
+            jwtRes.textContent = `✅ Not in built-in ${res.total}-word weak secret list (${res.elapsedMs}ms)`;
+            showToast('No weak secret matched built-in list', 'success');
+          }
+        } catch (e) {
+          jwtRes.className = 'compare-result no-match';
+          jwtRes.textContent = '❌ ' + e.message;
+          showToast(e.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    if (typeof ModernEncodings !== 'undefined') {
+      $('gzip-compress-btn').addEventListener('click', async () => {
+        const text = $('gzip-input').value;
+        if (!text) { showToast('Enter text to compress', 'error'); return; }
+        try {
+          const fmt = $('gzip-format').value;
+          const res = await ModernEncodings.compressBase64(text, fmt);
+          $('gzip-output').value = res.base64;
+          const ratio = res.originalBytes ? Math.round((1 - res.compressedBytes / res.originalBytes) * 100) : 0;
+          $('gzip-stats').textContent = `${res.originalBytes}B → ${res.compressedBytes}B (${ratio >= 0 ? '-' : '+'}${Math.abs(ratio)}%)`;
+          showToast(`Compressed with ${fmt}!`, 'success');
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+
+      $('gzip-decompress-btn').addEventListener('click', async () => {
+        const b64 = $('gzip-input').value.trim();
+        if (!b64) { showToast('Enter Base64 compressed payload', 'error'); return; }
+        try {
+          const fmt = $('gzip-format').value;
+          const res = await ModernEncodings.decompressBase64(b64, fmt);
+          $('gzip-output').value = res.text;
+          $('gzip-stats').textContent = `${res.compressedBytes}B → ${res.decompressedBytes}B`;
+          showToast(`Decompressed ${fmt}!`, 'success');
+        } catch (e) { showToast('Decompression failed: ' + e.message, 'error'); }
+      });
+
+      $('gzip-copy-btn').addEventListener('click', () => {
+        if ($('gzip-output').value) { navigator.clipboard.writeText($('gzip-output').value); showToast('Copied!', 'success'); }
+      });
+    }
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -1341,6 +1505,8 @@
       { icon: '⚙️', title: 'Expert / Raw Cipher Mode (Hex Key/IV)', cat: 'Modern', run: () => navigateToSection('modern', { mcSub: 'raw' }) },
       { icon: '🔑', title: 'PKI Keypair Generator (RSA, ECDSA, Ed25519, X25519)', cat: 'PKI', run: () => navigateToSection('pki') },
       { icon: '📜', title: 'X.509 Certificate & SSH Key Inspector', cat: 'PKI', run: () => { navigateToSection('pki'); document.querySelector('#pki-mode-tabs .cat-btn[data-pki-mode="inspect"]')?.click(); } },
+      { icon: '🎫', title: 'JWT Debugger, Verifier & Weak-Secret Auditor', cat: 'Tokens', run: () => navigateToSection('tokens') },
+      { icon: '🗜️', title: 'Gzip / Deflate Compression Streams', cat: 'Tokens', run: () => { navigateToSection('tokens'); document.querySelector('#tok-mode-tabs .cat-btn[data-tok-mode="gzip"]')?.click(); } },
       { icon: '📊', title: 'Statistical Cryptanalysis & Auto-Detect', cat: 'Section', run: () => navigateToSection('analysis') },
       { icon: '🔑', title: 'Cryptographic Hashing (SHA-2, MD5, CRC-32)', cat: 'Section', run: () => navigateToSection('hash') },
       { icon: '💥', title: 'Universal Brute-Force Engine', cat: 'Section', run: () => navigateToSection('bruteforce') },

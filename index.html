@@ -68,6 +68,10 @@
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                     <span class="nav-label">PKI</span>
                 </button>
+                <button class="nav-btn" data-section="tokens" id="nav-tokens">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span class="nav-label">Tokens</span>
+                </button>
                 <button class="nav-btn" data-section="cipher" id="nav-cipher">
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                     <span class="nav-label">Ciphers</span>
@@ -286,7 +290,7 @@
                         <span class="section-eyebrow">ENGINEERING ROADMAP</span>
                         <h3>Building the ultimate open-source browser crypto suite</h3>
                     </div>
-                    <span class="roadmap-progress-pill">Phase 2 / 6 Complete</span>
+                    <span class="roadmap-progress-pill">Phase 3 / 6 Complete</span>
                 </div>
                 <div class="roadmap-track">
                     <div class="roadmap-step done">
@@ -299,7 +303,7 @@
                         <strong>PKI &amp; Signatures</strong>
                         <span>RSA, ECDSA, Ed25519, X.509</span>
                     </div>
-                    <div class="roadmap-step">
+                    <div class="roadmap-step done">
                         <span class="step-num">03</span>
                         <strong>Tokens &amp; Forensics</strong>
                         <span>JWT, HMAC, SHA-3, Base58</span>
@@ -998,11 +1002,60 @@
                         <div class="hash-value" id="hash-sha512-value">—</div>
                         <button class="hash-copy-btn" data-hash="sha512">Copy</button>
                     </div>
+                    <div class="hash-result-card spotlight-card" id="hash-sha3">
+                        <div class="hash-label">SHA3-256 <span class="hash-bits">FIPS-202</span></div>
+                        <div class="hash-value" id="hash-sha3-value">—</div>
+                        <button class="hash-copy-btn" data-hash="sha3">Copy</button>
+                    </div>
+                    <div class="hash-result-card spotlight-card" id="hash-keccak">
+                        <div class="hash-label">Keccak-256 <span class="hash-bits">Ethereum</span></div>
+                        <div class="hash-value" id="hash-keccak-value">—</div>
+                        <button class="hash-copy-btn" data-hash="keccak">Copy</button>
+                    </div>
+                    <div class="hash-result-card spotlight-card" id="hash-blake2b">
+                        <div class="hash-label">BLAKE2b <span class="hash-bits">512-bit</span></div>
+                        <div class="hash-value" id="hash-blake2b-value">—</div>
+                        <button class="hash-copy-btn" data-hash="blake2b">Copy</button>
+                    </div>
                     <div class="hash-result-card spotlight-card" id="hash-crc32">
                         <div class="hash-label">CRC-32 <span class="hash-bits">32-bit</span></div>
                         <div class="hash-value" id="hash-crc32-value">—</div>
                         <button class="hash-copy-btn" data-hash="crc32">Copy</button>
                     </div>
+                </div>
+
+                <!-- HMAC & HKDF Calculator -->
+                <div class="hash-compare spotlight-card" id="hmac-hkdf-card">
+                    <div class="panel-header">
+                        <h3><span class="header-dot"></span>HMAC &amp; HKDF Calculator (Web Crypto)</h3>
+                    </div>
+                    <div class="hmac-grid">
+                        <div class="key-input-group">
+                            <label for="hmac-secret">Secret Key / IKM</label>
+                            <input type="text" id="hmac-secret" placeholder="Enter HMAC secret or HKDF input key material..." spellcheck="false">
+                        </div>
+                        <div class="key-input-group">
+                            <label for="hmac-algo">Digest</label>
+                            <select id="hmac-algo">
+                                <option value="SHA-256" selected>SHA-256</option>
+                                <option value="SHA-384">SHA-384</option>
+                                <option value="SHA-512">SHA-512</option>
+                            </select>
+                        </div>
+                        <div class="key-input-group">
+                            <label for="hkdf-salt">HKDF Salt (optional)</label>
+                            <input type="text" id="hkdf-salt" placeholder="Optional salt" spellcheck="false">
+                        </div>
+                        <div class="key-input-group">
+                            <label for="hkdf-info">HKDF Info (optional)</label>
+                            <input type="text" id="hkdf-info" placeholder="e.g. session-key-v1" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="pki-action-row" style="margin-top:12px">
+                        <button id="run-hmac-btn" class="run-btn">Compute HMAC (uses Input Text)</button>
+                        <button id="run-hkdf-btn" class="run-btn">Derive 32-Byte HKDF Key</button>
+                    </div>
+                    <div class="compare-result" id="hmac-hkdf-result"></div>
                 </div>
                 <!-- Hash Comparison -->
                 <div class="hash-compare spotlight-card" id="hash-compare">
@@ -1015,6 +1068,107 @@
                     </div>
                     <button id="compare-btn" class="run-btn">Compare</button>
                     <div class="compare-result" id="compare-result"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TOKENS & FORENSICS SECTION ==================== -->
+        <section id="section-tokens" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">PHASE 3 · WEB SECURITY &amp; FORENSICS</span>
+                    <h2>🎫 JWT Debugger, Auditor &amp; Compression Streams</h2>
+                    <p class="section-desc">Decode &amp; audit JSON Web Tokens (alg:none, expiry, HS/RS/ES signature verification, weak HMAC secret auditing) and compress/decompress Gzip &amp; Deflate payloads.</p>
+                </div>
+            </div>
+
+            <div class="cipher-categories" id="tok-mode-tabs">
+                <button class="cat-btn active" data-tok-mode="jwt"><span class="cat-icon">🎫</span><span>JWT Debugger &amp; Auditor</span></button>
+                <button class="cat-btn" data-tok-mode="gzip"><span class="cat-icon">🗜️</span><span>Gzip / Deflate Streams</span></button>
+            </div>
+
+            <!-- Tokens Mode 1: JWT Debugger -->
+            <div class="tok-pane active" id="tok-pane-jwt">
+                <div class="hash-input-area spotlight-card" style="margin-bottom:18px">
+                    <div class="panel-header">
+                        <h3><span class="header-dot"></span>Encoded JWT</h3>
+                        <div class="panel-actions">
+                            <button id="jwt-sample-btn" class="mini-btn" title="Generate Sample HS256 JWT (secret: jwt_secret)">💡</button>
+                            <span class="algo-badge" id="jwt-expiry-badge" style="display:none">—</span>
+                        </div>
+                    </div>
+                    <textarea id="jwt-input" placeholder="Paste a JSON Web Token (eyJhbGciOi...)..." spellcheck="false"></textarea>
+                </div>
+
+                <div class="pki-dual-grid" style="margin-bottom:18px">
+                    <div class="workbench-panel spotlight-card pki-key-box">
+                        <div class="panel-header"><h3><span class="header-dot bf"></span>Decoded Header</h3></div>
+                        <textarea id="jwt-header-out" readonly placeholder="Header JSON..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card pki-key-box">
+                        <div class="panel-header"><h3><span class="header-dot output"></span>Decoded Payload</h3></div>
+                        <textarea id="jwt-payload-out" readonly placeholder="Payload claims JSON..." spellcheck="false"></textarea>
+                    </div>
+                </div>
+
+                <div class="jwt-audit-list" id="jwt-audit-list"></div>
+
+                <div class="mc-config-bar spotlight-card" style="margin-top:18px">
+                    <div class="key-input-group">
+                        <label for="jwt-verify-key">Verify Signature (HMAC Secret or PEM/JWK Public Key)</label>
+                        <input type="text" id="jwt-verify-key" placeholder="Enter HS256 secret or paste PEM/JWK public key..." spellcheck="false">
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <div class="pki-action-row">
+                            <button id="jwt-verify-btn" class="process-btn">
+                                <span class="process-text">VERIFY SIGNATURE</span>
+                                <span class="process-icon">✅</span>
+                            </button>
+                            <button id="jwt-audit-secret-btn" class="run-btn pki-sec-btn" title="Test HS256/384/512 token against common weak secrets">Audit Weak Secret</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="compare-result" id="jwt-verify-result"></div>
+            </div>
+
+            <!-- Tokens Mode 2: Gzip / Deflate Compression Streams -->
+            <div class="tok-pane" id="tok-pane-gzip">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="gzip-format">Compression Format (Native CompressionStream)</label>
+                        <select id="gzip-format">
+                            <option value="gzip" selected>Gzip (RFC 1952 · H4sI...)</option>
+                            <option value="deflate">Deflate (Zlib RFC 1950)</option>
+                            <option value="deflate-raw">Deflate Raw (RFC 1951)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <div class="pki-action-row">
+                            <button id="gzip-compress-btn" class="process-btn">
+                                <span class="process-text">COMPRESS → BASE64</span>
+                                <span class="process-icon">🗜️</span>
+                            </button>
+                            <button id="gzip-decompress-btn" class="run-btn pki-sec-btn">Decompress Base64</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="pki-dual-grid">
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header"><h3><span class="header-dot"></span>Input (Plaintext or Base64)</h3></div>
+                        <textarea id="gzip-input" placeholder="Enter text to compress, or Base64 gzip (H4sI...) to decompress..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot output"></span>Output</h3>
+                            <div class="panel-actions">
+                                <button id="gzip-copy-btn" class="mini-btn" title="Copy">📋</button>
+                                <span class="char-count" id="gzip-stats">—</span>
+                            </div>
+                        </div>
+                        <textarea id="gzip-output" readonly placeholder="Result..." spellcheck="false"></textarea>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1138,6 +1292,8 @@
     <div id="toast-container"></div>
 
     <!-- Scripts -->
+    <script src="encodings.js"></script>
+    <script src="jwt.js"></script>
     <script src="ciphers.js"></script>
     <script src="chacha20.js"></script>
     <script src="modern-crypto.js"></script>

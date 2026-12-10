@@ -29,11 +29,12 @@ KRYPTOS is growing from a classical cryptanalysis toolkit into a **modern, real-
 - [x] OpenSSH public key wire parser and SHA-256 / MD5 fingerprinting
 - [x] Automated PKI + OpenSSL X.509 verification test suite (`tests/pki.test.js`)
 
-## ⏳ Phase 3: Web Security, Tokens & Developer Forensics
-- [ ] JWT debugger: decode, check expiry, verify HS/RS/ES signatures, and audit for `alg:none`
-- [ ] JWT weak HMAC secret cracker (wordlist)
-- [ ] HMAC (SHA-256/384/512), HKDF, SHA-3 / Keccak and BLAKE2b
-- [ ] Modern encodings: Base58, Base85/Ascii85, Bech32, Punycode, Gzip/Deflate (Compression Streams)
+## ✅ Phase 3: Web Security, Tokens & Developer Forensics
+- [x] JWT debugger: decode, check expiry, verify HS/RS/ES signatures, and audit for `alg:none` & security findings
+- [x] JWT weak HMAC secret auditor (async built-in wordlist)
+- [x] HMAC (SHA-256/384/512), HKDF, SHA3-256 (FIPS-202), Keccak-256 (Ethereum), and BLAKE2b-512 (RFC 7693)
+- [x] Modern encodings: Base58, Ascii85/Base85, Bech32 (BIP-173), Punycode (RFC 3492), and Gzip/Deflate (Compression Streams)
+- [x] Automated Phase 3 verification suite (`tests/phase3.test.js`)
 
 ## ⏳ Phase 4: Recipe Pipeline & Recursive "Magic" Decoder
 - [ ] CyberChef-style recipe builder that chains operations, with live previews of each step
