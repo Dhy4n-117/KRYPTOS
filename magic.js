@@ -135,11 +135,17 @@ const MagicEngine = (() => {
       } catch {}
     }
 
-    // 13. Reverse (when reversed looks like a known format or better English)
+    // 13. Reverse (when reversed looks like a known format, valid Base64/Hex, or better English)
     const rev = [...trimmed].reverse().join('');
     if (rev !== trimmed) {
-      if (rev.startsWith('H4sI') || rev.startsWith('eyJ') || rev.startsWith('KRYPTOS1:') ||
-          /^https?:\/\//i.test(rev) || scoreCandidate(rev) > scoreCandidate(trimmed) + 12) {
+      const revLooksEncoded =
+        rev.startsWith('H4sI') || rev.startsWith('eyJ') || rev.startsWith('KRYPTOS1:') ||
+        /^https?:\/\//i.test(rev) ||
+        (/^={1,2}/.test(trimmed) && /^[A-Za-z0-9+/]+={1,2}$/.test(rev)) ||
+        (ciphers && /^[A-Za-z0-9+/]+={0,2}$/.test(rev) && rev.length >= 8 && rev.length % 4 === 0 && (() => {
+          try { const d = ciphers.process('base64', rev, '', false); return d && !d.startsWith('Error: ') && isMostlyPrintable(d); } catch { return false; }
+        })());
+      if (revLooksEncoded || scoreCandidate(rev) > scoreCandidate(trimmed) + 12) {
         pushIfValid('reverse', 'Reverse String', rev);
       }
     }
