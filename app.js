@@ -1426,6 +1426,221 @@
     }
   }
 
+  // ===== RECIPE PIPELINE & MAGIC WORKBENCH (PHASE 4) =====
+  if (typeof RecipeEngine !== 'undefined' && $('section-recipe')) {
+    let recipeSteps = [];
+    let lastTrace = [];
+    let magicCandidates = [];
+
+    // Sub-mode tabs
+    document.querySelectorAll('#rec-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#rec-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.rec-pane').forEach(p => p.classList.remove('active'));
+        $('rec-pane-' + btn.dataset.recMode)?.classList.add('active');
+      });
+    });
+
+    // Render searchable operations catalog
+    const catalogEl = $('rec-catalog');
+    const searchEl = $('rec-op-search');
+    function renderCatalog() {
+      const q = (searchEl.value || '').trim().toLowerCase();
+      const ops = q
+        ? RecipeEngine.OPERATIONS.filter(op => op.name.toLowerCase().includes(q) || op.cat.toLowerCase().includes(q) || op.id.includes(q))
+        : RecipeEngine.OPERATIONS;
+      catalogEl.innerHTML = ops.map(op => `
+        <button type="button" class="rec-op-btn" data-op-id="${op.id}">
+          <span>${escapeHtml(op.name)}</span>
+          <span class="rec-op-cat">${escapeHtml(op.cat)}</span>
+        </button>`).join('');
+    }
+    searchEl.addEventListener('input', renderCatalog);
+    catalogEl.addEventListener('click', e => {
+      const btn = e.target.closest('.rec-op-btn');
+      if (!btn) return;
+      const op = RecipeEngine.getOperation(btn.dataset.opId);
+      if (!op) return;
+      const args = {};
+      for (const a of op.args) args[a.name] = a.default || '';
+      recipeSteps.push({ opId: op.id, args, disabled: false });
+      renderRecipeSteps();
+      bakeRecipe();
+    });
+
+    const stepsEl = $('rec-steps');
+    function renderRecipeSteps() {
+      if (!recipeSteps.length) {
+        stepsEl.innerHTML = '<div class="history-empty" style="padding:36px 16px"><span class="empty-icon">🧪</span><p>Click operations on the left to build a pipeline.</p></div>';
+        $('rec-status').textContent = 'Ready · 0 steps';
+        return;
+      }
+      stepsEl.innerHTML = recipeSteps.map((st, idx) => {
+        const op = RecipeEngine.getOperation(st.opId);
+        const tr = lastTrace[idx];
+        const argInputs = (op?.args || []).map(a =>
+          `<input type="text" data-step-arg="${a.name}" data-step-idx="${idx}" placeholder="${escapeHtml(a.label)}" value="${escapeHtml(st.args?.[a.name] ?? a.default ?? '')}">`
+        ).join('');
+        const previewHtml = tr
+          ? (tr.error
+              ? `<div class="rec-step-preview err">❌ ${escapeHtml(tr.error)}</div>`
+              : tr.skipped
+                ? '<div class="rec-step-preview">⏸ Skipped</div>'
+                : `<div class="rec-step-preview">→ ${escapeHtml((tr.preview || tr.output || '').slice(0, 120))} (${tr.durationMs}ms)</div>`)
+          : '';
+        return `
+          <div class="rec-step-card ${st.disabled ? 'disabled' : ''} ${tr?.error ? 'has-error' : ''}">
+            <div class="rec-step-top">
+              <span class="rec-step-title">${idx + 1}. ${escapeHtml(op?.name || st.opId)}</span>
+              <div class="rec-step-btns">
+                <button type="button" class="mini-btn" data-rec-act="up" data-idx="${idx}" title="Move Up">↑</button>
+                <button type="button" class="mini-btn" data-rec-act="down" data-idx="${idx}" title="Move Down">↓</button>
+                <button type="button" class="mini-btn" data-rec-act="toggle" data-idx="${idx}" title="Enable / Disable">${st.disabled ? '🚫' : '👁️'}</button>
+                <button type="button" class="mini-btn" data-rec-act="del" data-idx="${idx}" title="Remove">✕</button>
+              </div>
+            </div>
+            ${argInputs ? `<div class="rec-step-args">${argInputs}</div>` : ''}
+            ${previewHtml}
+          </div>`;
+      }).join('');
+    }
+
+    let bakeTimer = null;
+    async function bakeRecipe() {
+      const input = $('rec-input').value;
+      const res = await RecipeEngine.execute(input, recipeSteps);
+      lastTrace = res.trace;
+      $('rec-output').value = res.output;
+      $('rec-status').textContent = res.error
+        ? `❌ ${res.error}`
+        : `✅ Baked ${recipeSteps.filter(s => !s.disabled).length} active step(s) · ${res.output.length} chars`;
+      renderRecipeSteps();
+    }
+
+    stepsEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-rec-act]');
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.idx, 10);
+      const act = btn.dataset.recAct;
+      if (act === 'del') recipeSteps.splice(idx, 1);
+      else if (act === 'toggle') recipeSteps[idx].disabled = !recipeSteps[idx].disabled;
+      else if (act === 'up' && idx > 0) [recipeSteps[idx - 1], recipeSteps[idx]] = [recipeSteps[idx], recipeSteps[idx - 1]];
+      else if (act === 'down' && idx < recipeSteps.length - 1) [recipeSteps[idx + 1], recipeSteps[idx]] = [recipeSteps[idx], recipeSteps[idx + 1]];
+      bakeRecipe();
+    });
+
+    stepsEl.addEventListener('input', e => {
+      const inp = e.target.closest('[data-step-arg]');
+      if (!inp) return;
+      const idx = parseInt(inp.dataset.stepIdx, 10);
+      recipeSteps[idx].args[inp.dataset.stepArg] = inp.value;
+      clearTimeout(bakeTimer);
+      bakeTimer = setTimeout(bakeRecipe, 120);
+    });
+
+    $('rec-input').addEventListener('input', () => {
+      clearTimeout(bakeTimer);
+      bakeTimer = setTimeout(bakeRecipe, 120);
+    });
+    $('rec-bake-btn').addEventListener('click', bakeRecipe);
+    $('rec-clear-btn').addEventListener('click', () => {
+      recipeSteps = []; lastTrace = []; $('rec-output').value = '';
+      renderRecipeSteps();
+      showToast('Recipe cleared', 'info');
+    });
+    $('rec-copy-btn').addEventListener('click', () => {
+      if ($('rec-output').value) { navigator.clipboard.writeText($('rec-output').value); showToast('Baked output copied!', 'success'); }
+    });
+    $('rec-share-btn').addEventListener('click', () => {
+      if (!recipeSteps.length) { showToast('Add at least one step to share a recipe', 'error'); return; }
+      const hash = RecipeEngine.encodeRecipeHash(recipeSteps);
+      const url = `${window.location.origin}${window.location.pathname}${hash}`;
+      window.history.replaceState(null, '', hash);
+      navigator.clipboard.writeText(url);
+      showToast('Shareable #recipe= URL copied! (100% client-side)', 'success');
+    });
+    $('rec-sample-btn').addEventListener('click', () => {
+      $('rec-input').value = 'NGQgNjUgNzMgNzMgNjEgNjcgNjUgMjAgNjUgNmUgNjMgNmYgNjQgNjUgNjQgMjAgNzYgNjkgNjEgMjAgNGIgNTIgNTkgNTAgNTQgNGYgNTMh';
+      recipeSteps = [
+        { opId: 'base64_dec', args: {}, disabled: false },
+        { opId: 'hex_dec', args: {}, disabled: false }
+      ];
+      bakeRecipe();
+      showToast('Loaded sample Base64 → Hex recipe', 'info');
+    });
+
+    // Recursive Magic Auto-Unwrapper
+    if (typeof MagicEngine !== 'undefined') {
+      $('magic-sample-btn').addEventListener('click', async () => {
+        const encoded = await RecipeEngine.execute('KRYPTOS{magic_peeled_three_layers_automatically}', [
+          { opId: 'url_enc' }, { opId: 'hex_enc' }, { opId: 'base64_enc' }
+        ]);
+        $('magic-input').value = encoded.output;
+        showToast('Loaded 3-layer Base64(Hex(URL(flag))) demo', 'info');
+      });
+
+      $('magic-run-btn').addEventListener('click', async () => {
+        const raw = $('magic-input').value.trim();
+        if (!raw) { showToast('Paste an obfuscated payload first', 'error'); return; }
+        const maxDepth = parseInt($('magic-depth').value, 10) || 6;
+        const outEl = $('magic-results');
+        outEl.innerHTML = '<div class="history-empty"><span class="empty-icon">⏳</span><p>Running BFS multi-layer unwrap...</p></div>';
+        magicCandidates = await MagicEngine.unwrap(raw, { maxDepth, limit: 8 });
+        if (!magicCandidates.length) {
+          outEl.innerHTML = '<div class="history-empty"><span class="empty-icon">🚫</span><p>No decodable layers recognized automatically. Try the Recipe Builder or Brute Force tab.</p></div>';
+          return;
+        }
+        outEl.innerHTML = magicCandidates.map((c, i) => {
+          const scoreCls = c.score >= 25 ? 'high' : c.score >= 5 ? 'medium' : 'low';
+          const chainHtml = c.path.map(p => `<span class="magic-step-pill">${escapeHtml(p.name)}</span>`).join('<span style="color:var(--text-muted)">→</span>');
+          return `
+            <div class="bf-result-card score-${scoreCls}">
+              <div class="bf-card-top">
+                <div class="magic-chain-row">${chainHtml}</div>
+                <div class="bf-card-badges">
+                  <span class="bf-cat-badge modern">${escapeHtml(c.detectedFormat)}</span>
+                  <span class="bf-score-badge ${scoreCls}">Depth ${c.depth} · Score ${c.score}</span>
+                </div>
+              </div>
+              <div class="bf-card-preview">${escapeHtml(c.output.slice(0, 260))}${c.output.length > 260 ? '…' : ''}</div>
+              <div class="bf-card-bottom">
+                <button type="button" class="bf-use-btn" data-magic-idx="${i}">Open as Recipe →</button>
+              </div>
+            </div>`;
+        }).join('');
+        showToast(`Magic found ${magicCandidates.length} multi-layer candidate(s)!`, 'success');
+      });
+
+      $('magic-results').addEventListener('click', e => {
+        const btn = e.target.closest('[data-magic-idx]');
+        if (!btn) return;
+        const cand = magicCandidates[parseInt(btn.dataset.magicIdx, 10)];
+        if (!cand) return;
+        $('rec-input').value = $('magic-input').value.trim();
+        recipeSteps = cand.path.map(p => ({ opId: p.opId, args: p.args || {}, disabled: false }));
+        document.querySelector('#rec-mode-tabs .cat-btn[data-rec-mode="builder"]')?.click();
+        bakeRecipe();
+        showToast('Loaded Magic chain into Recipe Pipeline!', 'success');
+      });
+    }
+
+    renderCatalog();
+
+    // Auto-load shared #recipe=... URL fragment on page load
+    if (window.location.hash && window.location.hash.includes('recipe=')) {
+      try {
+        const loaded = RecipeEngine.decodeRecipeHash(window.location.hash);
+        if (loaded && loaded.length) {
+          recipeSteps = loaded;
+          renderRecipeSteps();
+          navigateToSection('recipe');
+          showToast(`Loaded shared recipe (${loaded.length} steps)`, 'info');
+        }
+      } catch {}
+    }
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -1507,6 +1722,8 @@
       { icon: '📜', title: 'X.509 Certificate & SSH Key Inspector', cat: 'PKI', run: () => { navigateToSection('pki'); document.querySelector('#pki-mode-tabs .cat-btn[data-pki-mode="inspect"]')?.click(); } },
       { icon: '🎫', title: 'JWT Debugger, Verifier & Weak-Secret Auditor', cat: 'Tokens', run: () => navigateToSection('tokens') },
       { icon: '🗜️', title: 'Gzip / Deflate Compression Streams', cat: 'Tokens', run: () => { navigateToSection('tokens'); document.querySelector('#tok-mode-tabs .cat-btn[data-tok-mode="gzip"]')?.click(); } },
+      { icon: '🧪', title: 'CyberChef-Style Recipe Pipeline Builder', cat: 'Recipe', run: () => navigateToSection('recipe') },
+      { icon: '🪄', title: 'Recursive Magic Auto-Unwrapper (BFS)', cat: 'Recipe', run: () => { navigateToSection('recipe'); document.querySelector('#rec-mode-tabs .cat-btn[data-rec-mode="magic"]')?.click(); } },
       { icon: '📊', title: 'Statistical Cryptanalysis & Auto-Detect', cat: 'Section', run: () => navigateToSection('analysis') },
       { icon: '🔑', title: 'Cryptographic Hashing (SHA-2, MD5, CRC-32)', cat: 'Section', run: () => navigateToSection('hash') },
       { icon: '💥', title: 'Universal Brute-Force Engine', cat: 'Section', run: () => navigateToSection('bruteforce') },

@@ -72,6 +72,10 @@
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                     <span class="nav-label">Tokens</span>
                 </button>
+                <button class="nav-btn" data-section="recipe" id="nav-recipe">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 001.7 3h10.6a2 2 0 001.7-3l-5-9V3"/></svg>
+                    <span class="nav-label">Recipe</span>
+                </button>
                 <button class="nav-btn" data-section="cipher" id="nav-cipher">
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                     <span class="nav-label">Ciphers</span>
@@ -290,7 +294,7 @@
                         <span class="section-eyebrow">ENGINEERING ROADMAP</span>
                         <h3>Building the ultimate open-source browser crypto suite</h3>
                     </div>
-                    <span class="roadmap-progress-pill">Phase 3 / 6 Complete</span>
+                    <span class="roadmap-progress-pill">Phase 4 / 6 Complete</span>
                 </div>
                 <div class="roadmap-track">
                     <div class="roadmap-step done">
@@ -308,7 +312,7 @@
                         <strong>Tokens &amp; Forensics</strong>
                         <span>JWT, HMAC, SHA-3, Base58</span>
                     </div>
-                    <div class="roadmap-step">
+                    <div class="roadmap-step done">
                         <span class="step-num">04</span>
                         <strong>Recipe Pipeline</strong>
                         <span>Chained ops &amp; Magic decode</span>
@@ -1173,6 +1177,107 @@
             </div>
         </section>
 
+        <!-- ==================== RECIPE & MAGIC SECTION ==================== -->
+        <section id="section-recipe" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">PHASE 4 · PIPELINE &amp; MAGIC DECODER</span>
+                    <h2>🧪 Recipe Pipeline &amp; Recursive Magic</h2>
+                    <p class="section-desc">Chain 45+ encodings, compression streams, ciphers, and hashes with live step-by-step previews, shareable URL fragments, and BFS multi-layer auto-unwrapping.</p>
+                </div>
+            </div>
+
+            <div class="cipher-categories" id="rec-mode-tabs">
+                <button class="cat-btn active" data-rec-mode="builder"><span class="cat-icon">🧪</span><span>Recipe Pipeline</span></button>
+                <button class="cat-btn" data-rec-mode="magic"><span class="cat-icon">🪄</span><span>Magic Auto-Unwrapper</span></button>
+            </div>
+
+            <!-- Mode 1: CyberChef-style Recipe Pipeline -->
+            <div class="rec-pane active" id="rec-pane-builder">
+                <div class="recipe-layout">
+                    <!-- Left: Operations Catalog -->
+                    <div class="recipe-col spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot"></span>Operations (45+)</h3>
+                        </div>
+                        <div class="recipe-search-box">
+                            <input type="text" id="rec-op-search" placeholder="Search ops (Base64, Gzip, XOR, Hex)..." spellcheck="false">
+                        </div>
+                        <div class="recipe-catalog" id="rec-catalog"></div>
+                    </div>
+
+                    <!-- Center: Active Recipe Stack -->
+                    <div class="recipe-col spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot hash"></span>Recipe Chain</h3>
+                            <div class="panel-actions">
+                                <button id="rec-share-btn" class="mini-btn" title="Copy Shareable URL (#recipe=... · 100% client-side)">🔗</button>
+                                <button id="rec-clear-btn" class="mini-btn" title="Clear Recipe">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="recipe-steps" id="rec-steps">
+                            <div class="history-empty" style="padding:36px 16px">
+                                <span class="empty-icon">🧪</span>
+                                <p>Click operations on the left to build a pipeline.</p>
+                            </div>
+                        </div>
+                        <div class="recipe-status-bar" id="rec-status">Ready · 0 steps</div>
+                    </div>
+
+                    <!-- Right: Input & Live Baked Output -->
+                    <div class="recipe-io-col">
+                        <div class="workbench-panel spotlight-card recipe-io-panel">
+                            <div class="panel-header">
+                                <h3><span class="header-dot"></span>Input</h3>
+                                <div class="panel-actions">
+                                    <button id="rec-sample-btn" class="mini-btn" title="Load sample multi-layer input & recipe">💡</button>
+                                </div>
+                            </div>
+                            <textarea id="rec-input" placeholder="Paste input data to bake through your recipe..." spellcheck="false"></textarea>
+                        </div>
+                        <div class="workbench-panel spotlight-card recipe-io-panel">
+                            <div class="panel-header">
+                                <h3><span class="header-dot output"></span>Baked Output</h3>
+                                <div class="panel-actions">
+                                    <button id="rec-copy-btn" class="mini-btn" title="Copy Output">📋</button>
+                                    <button id="rec-bake-btn" class="run-btn">Bake</button>
+                                </div>
+                            </div>
+                            <textarea id="rec-output" readonly placeholder="Live pipeline output..." spellcheck="false"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mode 2: Recursive Magic Auto-Unwrapper -->
+            <div class="rec-pane" id="rec-pane-magic">
+                <div class="hash-input-area spotlight-card" style="margin-bottom:18px">
+                    <div class="panel-header">
+                        <h3><span class="header-dot bf"></span>Multi-Layer Obfuscated Payload</h3>
+                        <div class="panel-actions">
+                            <button id="magic-sample-btn" class="mini-btn" title="Load 3-layer Base64(Hex(URL(...))) demo">💡</button>
+                            <select id="magic-depth" class="magic-depth-select" title="Maximum BFS Depth">
+                                <option value="4">Depth 4</option>
+                                <option value="6" selected>Depth 6</option>
+                                <option value="8">Depth 8</option>
+                            </select>
+                        </div>
+                    </div>
+                    <textarea id="magic-input" placeholder="Paste nested Base64 / Hex / Gzip / URL / ROT13 / Reverse / Base58 / Bech32 payload..." spellcheck="false"></textarea>
+                    <button id="magic-run-btn" class="process-btn hash-process">
+                        <span class="process-text">RUN MAGIC AUTO-UNWRAP</span>
+                        <span class="process-icon">🪄</span>
+                    </button>
+                </div>
+                <div class="bf-results" id="magic-results">
+                    <div class="history-empty">
+                        <span class="empty-icon">🪄</span>
+                        <p>Magic uses Breadth-First Search over 14 decoders to automatically peel nested encoding layers.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ==================== BRUTE FORCE SECTION ==================== -->
         <section id="section-bruteforce" class="section">
             <div class="section-hero">
@@ -1299,6 +1404,8 @@
     <script src="modern-crypto.js"></script>
     <script src="pki.js"></script>
     <script src="analysis.js"></script>
+    <script src="recipe.js"></script>
+    <script src="magic.js"></script>
     <script src="hashing.js"></script>
     <script src="bruteforce.js"></script>
     <script src="app.js"></script>

@@ -36,10 +36,11 @@ KRYPTOS is growing from a classical cryptanalysis toolkit into a **modern, real-
 - [x] Modern encodings: Base58, Ascii85/Base85, Bech32 (BIP-173), Punycode (RFC 3492), and Gzip/Deflate (Compression Streams)
 - [x] Automated Phase 3 verification suite (`tests/phase3.test.js`)
 
-## ⏳ Phase 4: Recipe Pipeline & Recursive "Magic" Decoder
-- [ ] CyberChef-style recipe builder that chains operations, with live previews of each step
-- [ ] Recursive auto-unwrapper (BFS over decoders) that peels multi-layer encodings
-- [ ] Shareable recipes via URL fragment (never sent to a server)
+## ✅ Phase 4: Recipe Pipeline & Recursive "Magic" Decoder
+- [x] CyberChef-style recipe builder chaining 45+ operations, with live intermediate previews & timing for each step
+- [x] Recursive auto-unwrapper (`MagicEngine` BFS over 14 pattern-gated decoders) that peels multi-layer encodings
+- [x] Shareable recipes via client-side `#recipe=` URL fragment (never sent to a server)
+- [x] Automated Phase 4 verification suite (`tests/phase4.test.js`)
 
 ## ⏳ Phase 5: Next-Gen Automated Cryptanalysis
 - [ ] Keyless Vigenère cracker (IC key length + chi-squared column solving)

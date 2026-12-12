@@ -38,6 +38,12 @@
 - **Modern Encodings & Streams** — **Base58**, **Ascii85/Base85**, **Bech32 (BIP-173)**, **Punycode (RFC 3492)**, and **Gzip/Deflate** via native `CompressionStream`
 - **Verified Test Suite** — run `node tests/phase3.test.js`
 
+### 🧪 Recipe Pipeline & Recursive Magic Decoder (Phase 4)
+- **CyberChef-Style Recipe Builder** — Chain 45+ encodings, compression streams, ciphers, hashes, and text utilities with live step-by-step intermediate previews
+- **Recursive Magic Auto-Unwrapper** — Breadth-First Search (BFS) over 14 decoders automatically peels nested encodings (`Base64 → Hex → Gzip → URL → ROT13 → JSON/Flag`) and loads the discovered path straight into the Recipe Builder
+- **Shareable URL Fragments (`#recipe=...`)** — Share entire pipelines via client-side URL hashes without ever touching a server
+- **Verified Test Suite** — run `node tests/phase4.test.js`
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|
