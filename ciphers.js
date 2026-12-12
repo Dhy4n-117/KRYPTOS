@@ -410,3 +410,5 @@ const CipherEngine = {
     return binary.trim().split(' ').map(b => String.fromCharCode(parseInt(b, 2))).join('');
   }
 };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = CipherEngine;
