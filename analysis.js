@@ -251,3 +251,5 @@ const AnalysisEngine = {
     return { len, words:words.length, lines:lines.length, letters, digits, spaces, special, upper, lower, unique, entropy };
   }
 };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = AnalysisEngine;
