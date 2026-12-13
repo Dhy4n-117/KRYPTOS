@@ -44,6 +44,13 @@
 - **Shareable URL Fragments (`#recipe=...`)** — Share entire pipelines via client-side URL hashes without ever touching a server
 - **Verified Test Suite** — run `node tests/phase4.test.js`
 
+### 🧠 Next-Gen Automated Cryptanalysis (Phase 5)
+- **Keyless Vigenère Cracker** — Index of Coincidence key-length estimation + Chi-Squared column solving (recovers keys not in any dictionary)
+- **Keyless Repeating-Key XOR Cracker** — Normalized Hamming-distance key sizing + byte-wise frequency scoring on Hex/Base64 ciphertext
+- **Simulated Annealing Solvers** — Monoalphabetic Substitution & Playfair cracking with bigram/trigram/quadgram fitness scoring
+- **Web Worker Hash Cracker & Custom Wordlists** — Off-main-thread MD5/SHA-1/SHA-256/SHA-384/SHA-512 cracking via `hash-worker.js` + `.txt` wordlist upload for Brute Force
+- **Verified Test Suite** — run `node tests/phase5.test.js`
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|

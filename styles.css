@@ -1684,6 +1684,8 @@ textarea::placeholder { color: var(--text-muted); }
 .compare-result.no-match { display: block; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.35); color: var(--accent-red); }
 
 /* ===== BRUTE FORCE SECTION ===== */
+.bf-pane { display: none; }
+.bf-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }
 .bf-input-area {
   background: var(--bg-card);
   backdrop-filter: blur(18px);

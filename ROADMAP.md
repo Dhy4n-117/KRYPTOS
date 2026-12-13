@@ -42,11 +42,12 @@ KRYPTOS is growing from a classical cryptanalysis toolkit into a **modern, real-
 - [x] Shareable recipes via client-side `#recipe=` URL fragment (never sent to a server)
 - [x] Automated Phase 4 verification suite (`tests/phase4.test.js`)
 
-## ⏳ Phase 5: Next-Gen Automated Cryptanalysis
-- [ ] Keyless Vigenère cracker (IC key length + chi-squared column solving)
-- [ ] Repeating-key XOR cracker (Hamming-distance key sizing)
-- [ ] Hill-climbing / simulated annealing substitution and Playfair solver with quadgram scoring
-- [ ] Web Worker multi-threading and custom wordlist upload for hash cracking and brute force
+## ✅ Phase 5: Next-Gen Automated Cryptanalysis
+- [x] Keyless Vigenère cracker (Index of Coincidence key sizing + Chi-Squared column solving)
+- [x] Repeating-key XOR cracker (normalized Hamming-distance key sizing + byte frequency scoring)
+- [x] Hill-climbing / simulated annealing monoalphabetic substitution and Playfair solvers with bigram/trigram/quadgram scoring
+- [x] Web Worker multi-threading (`hash-worker.js`) and custom `.txt` wordlist upload for hash cracking and brute force
+- [x] Automated Phase 5 verification suite (`tests/phase5.test.js`)
 
 ## ⏳ Phase 6: Steganography & Binary Forensics
 - [ ] PNG LSB steganography: embed and extract (optionally AES-encrypted) payloads via Canvas

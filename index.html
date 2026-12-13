@@ -294,7 +294,7 @@
                         <span class="section-eyebrow">ENGINEERING ROADMAP</span>
                         <h3>Building the ultimate open-source browser crypto suite</h3>
                     </div>
-                    <span class="roadmap-progress-pill">Phase 4 / 6 Complete</span>
+                    <span class="roadmap-progress-pill">Phase 5 / 6 Complete</span>
                 </div>
                 <div class="roadmap-track">
                     <div class="roadmap-step done">
@@ -317,7 +317,7 @@
                         <strong>Recipe Pipeline</strong>
                         <span>Chained ops &amp; Magic decode</span>
                     </div>
-                    <div class="roadmap-step">
+                    <div class="roadmap-step done">
                         <span class="step-num">05</span>
                         <strong>Auto Cryptanalysis</strong>
                         <span>Keyless Vigenère &amp; Workers</span>
@@ -1282,64 +1282,147 @@
         <section id="section-bruteforce" class="section">
             <div class="section-hero">
                 <div>
-                    <span class="section-eyebrow">AUTOMATED CRACKING</span>
-                    <h2>💥 Universal Brute-Force Decryption</h2>
-                    <p class="section-desc">Automatically sweep classical ciphers, encodings, and dictionary keys with English plausibility scoring.</p>
+                    <span class="section-eyebrow">PHASE 5 · AUTOMATED CRYPTANALYSIS</span>
+                    <h2>💥 Brute-Force &amp; Keyless Cryptanalysis</h2>
+                    <p class="section-desc">Sweep classical ciphers with custom wordlists, crack Vigenère/XOR/Substitution/Playfair without a dictionary, or crack hashes off-thread in a Web Worker.</p>
                 </div>
             </div>
 
-            <div class="bf-input-area spotlight-card">
-                <div class="panel-header">
-                    <h3><span class="header-dot bf"></span>Ciphertext Input</h3>
-                    <span class="char-count" id="bf-char-count">0 chars</span>
-                </div>
-                <textarea id="bf-input" placeholder="Paste your unknown ciphertext here..." spellcheck="false"></textarea>
+            <div class="cipher-categories" id="bf-mode-tabs">
+                <button class="cat-btn active" data-bf-mode="sweep"><span class="cat-icon">💥</span><span>Universal Sweep</span></button>
+                <button class="cat-btn" data-bf-mode="keyless"><span class="cat-icon">🧠</span><span>Keyless Crackers</span></button>
+                <button class="cat-btn" data-bf-mode="hashcrack"><span class="cat-icon">⚡</span><span>Hash Cracker (Worker)</span></button>
             </div>
 
-            <div class="bf-controls spotlight-card">
-                <div class="bf-filters">
-                    <span class="bf-filter-label">Attack Categories:</span>
-                    <label class="bf-checkbox"><input type="checkbox" id="bf-filter-classic" checked><span class="bf-check-icon">⚔️</span> Classic</label>
-                    <label class="bf-checkbox"><input type="checkbox" id="bf-filter-encoding" checked><span class="bf-check-icon">📦</span> Encoding</label>
-                    <label class="bf-checkbox"><input type="checkbox" id="bf-filter-modern" checked><span class="bf-check-icon">🛡️</span> Modern</label>
-                    <label class="bf-checkbox"><input type="checkbox" id="bf-filter-esoteric" checked><span class="bf-check-icon">🌀</span> Esoteric</label>
+            <!-- BF Mode 1: Universal Sweep + Custom Wordlist -->
+            <div class="bf-pane active" id="bf-pane-sweep">
+                <div class="bf-input-area spotlight-card">
+                    <div class="panel-header">
+                        <h3><span class="header-dot bf"></span>Ciphertext Input</h3>
+                        <div class="panel-actions">
+                            <input type="file" id="bf-wordlist-input" accept=".txt" hidden>
+                            <button type="button" id="bf-wordlist-btn" class="mini-btn" title="Upload custom .txt wordlist for dictionary attacks">📂 Wordlist</button>
+                            <span class="char-count" id="bf-wordlist-badge"></span>
+                            <span class="char-count" id="bf-char-count">0 chars</span>
+                        </div>
+                    </div>
+                    <textarea id="bf-input" placeholder="Paste your unknown ciphertext here..." spellcheck="false"></textarea>
                 </div>
-                <div class="bf-actions">
-                    <button id="bf-launch-btn" class="process-btn bf-launch">
-                        <span class="process-text">LAUNCH ATTACK</span>
-                        <span class="process-icon">💥</span>
-                    </button>
-                    <button id="bf-download-btn" class="process-btn" style="display:none; min-width: 120px;" title="Download Results JSON">
-                        <span class="process-text">JSON</span>
-                        <span class="process-icon">💾</span>
-                    </button>
+
+                <div class="bf-controls spotlight-card">
+                    <div class="bf-filters">
+                        <span class="bf-filter-label">Attack Categories:</span>
+                        <label class="bf-checkbox"><input type="checkbox" id="bf-filter-classic" checked><span class="bf-check-icon">⚔️</span> Classic</label>
+                        <label class="bf-checkbox"><input type="checkbox" id="bf-filter-encoding" checked><span class="bf-check-icon">📦</span> Encoding</label>
+                        <label class="bf-checkbox"><input type="checkbox" id="bf-filter-modern" checked><span class="bf-check-icon">🛡️</span> Modern</label>
+                        <label class="bf-checkbox"><input type="checkbox" id="bf-filter-esoteric" checked><span class="bf-check-icon">🌀</span> Esoteric</label>
+                    </div>
+                    <div class="bf-actions">
+                        <button id="bf-launch-btn" class="process-btn bf-launch">
+                            <span class="process-text">LAUNCH ATTACK</span>
+                            <span class="process-icon">💥</span>
+                        </button>
+                        <button id="bf-download-btn" class="process-btn" style="display:none; min-width: 120px;" title="Download Results JSON">
+                            <span class="process-text">JSON</span>
+                            <span class="process-icon">💾</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bf-progress-container spotlight-card" id="bf-progress-container" style="display:none">
+                    <div class="bf-progress-info">
+                        <span class="bf-progress-label" id="bf-progress-label">Initializing...</span>
+                        <span class="bf-progress-percent" id="bf-progress-percent">0%</span>
+                    </div>
+                    <div class="bf-progress-track">
+                        <div class="bf-progress-fill" id="bf-progress"></div>
+                    </div>
+                </div>
+
+                <div class="bf-results-header" id="bf-results-header" style="display:none">
+                    <span class="bf-results-count" id="bf-results-count">0 candidates</span>
+                    <div class="bf-sort-toggle">
+                        <span class="bf-sort-label">Sort by:</span>
+                        <button class="bf-sort-btn active" id="bf-sort-score" data-sort="score">Score</button>
+                        <button class="bf-sort-btn" id="bf-sort-cipher" data-sort="cipher">Cipher</button>
+                    </div>
+                </div>
+
+                <div class="bf-results" id="bf-results">
+                    <div class="history-empty">
+                        <span class="empty-icon">🎯</span>
+                        <p>Paste ciphertext above and launch an attack to find possible decryptions.</p>
+                    </div>
                 </div>
             </div>
 
-            <div class="bf-progress-container spotlight-card" id="bf-progress-container" style="display:none">
-                <div class="bf-progress-info">
-                    <span class="bf-progress-label" id="bf-progress-label">Initializing...</span>
-                    <span class="bf-progress-percent" id="bf-progress-percent">0%</span>
+            <!-- BF Mode 2: Keyless Automated Cryptanalysis -->
+            <div class="bf-pane" id="bf-pane-keyless">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="kl-solver">Keyless Solver</label>
+                        <select id="kl-solver">
+                            <option value="vigenere" selected>Keyless Vigenère (IC + Chi-Squared)</option>
+                            <option value="xor">Repeating-Key XOR (Hamming Distance · Hex/Base64)</option>
+                            <option value="substitution">Monoalphabetic Substitution (Simulated Annealing)</option>
+                            <option value="playfair">Playfair Cipher (Simulated Annealing)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="kl-maxkey">Max Key Length (Vigenère / XOR)</label>
+                        <input type="number" id="kl-maxkey" min="2" max="24" value="14">
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <div class="pki-action-row">
+                            <button id="kl-run-btn" class="process-btn">
+                                <span class="process-text">RUN KEYLESS SOLVER</span>
+                                <span class="process-icon">🧠</span>
+                            </button>
+                            <button id="kl-sample-btn" class="run-btn pki-sec-btn">Demo</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="bf-progress-track">
-                    <div class="bf-progress-fill" id="bf-progress"></div>
+                <div class="bf-input-area spotlight-card">
+                    <div class="panel-header"><h3><span class="header-dot"></span>Ciphertext (Longer samples = higher statistical accuracy)</h3></div>
+                    <textarea id="kl-input" placeholder="Paste Vigenère, Hex/Base64 Repeating-Key XOR, Substitution, or Playfair ciphertext..." spellcheck="false"></textarea>
+                </div>
+                <div class="bf-results" id="kl-results">
+                    <div class="history-empty"><span class="empty-icon">🧠</span><p>Recovers keys mathematically without needing them in a dictionary.</p></div>
                 </div>
             </div>
 
-            <div class="bf-results-header" id="bf-results-header" style="display:none">
-                <span class="bf-results-count" id="bf-results-count">0 candidates</span>
-                <div class="bf-sort-toggle">
-                    <span class="bf-sort-label">Sort by:</span>
-                    <button class="bf-sort-btn active" id="bf-sort-score" data-sort="score">Score</button>
-                    <button class="bf-sort-btn" id="bf-sort-cipher" data-sort="cipher">Cipher</button>
+            <!-- BF Mode 3: Web Worker Hash Wordlist Cracker -->
+            <div class="bf-pane" id="bf-pane-hashcrack">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="hc-hash">Target Hash Digest (Hex · MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512)</label>
+                        <input type="text" id="hc-hash" placeholder="Paste hex hash digest (auto-detects algorithm)..." spellcheck="false">
+                    </div>
+                    <div class="key-input-group">
+                        <label>Custom Wordlist (.txt · one word per line)</label>
+                        <div class="mc-input-row">
+                            <input type="file" id="hc-wordlist-file" accept=".txt" hidden>
+                            <button type="button" id="hc-upload-btn" class="run-btn" style="flex:1">📂 Upload .txt Wordlist</button>
+                            <span class="char-count" id="hc-wordlist-info">Built-in (150 words)</span>
+                        </div>
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <button id="hc-run-btn" class="process-btn">
+                            <span class="process-text">CRACK IN WEB WORKER</span>
+                            <span class="process-icon">⚡</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
-
-            <div class="bf-results" id="bf-results">
-                <div class="history-empty">
-                    <span class="empty-icon">🎯</span>
-                    <p>Paste ciphertext above and launch an attack to find possible decryptions.</p>
+                <div class="bf-progress-container spotlight-card" id="hc-progress-box" style="display:none">
+                    <div class="bf-progress-info">
+                        <span class="bf-progress-label" id="hc-progress-label">Running in background Web Worker...</span>
+                        <span class="bf-progress-percent" id="hc-progress-percent">0%</span>
+                    </div>
+                    <div class="bf-progress-track"><div class="bf-progress-fill" id="hc-progress-fill"></div></div>
                 </div>
+                <div class="compare-result" id="hc-result"></div>
             </div>
         </section>
 
@@ -1407,6 +1490,7 @@
     <script src="recipe.js"></script>
     <script src="magic.js"></script>
     <script src="hashing.js"></script>
+    <script src="cryptanalysis.js"></script>
     <script src="bruteforce.js"></script>
     <script src="app.js"></script>
 </body>

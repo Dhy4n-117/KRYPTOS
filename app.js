@@ -673,7 +673,7 @@
         $('bf-progress').style.width = percent + '%';
         $('bf-progress-percent').textContent = percent + '%';
         $('bf-progress-label').textContent = 'Attacking: ' + cipherName;
-      });
+      }, window.__bfCustomWords || []);
 
       // Sort by score descending
       bfSortMode = 'score';
@@ -1641,6 +1641,189 @@
     }
   }
 
+  // ===== NEXT-GEN CRYPTANALYSIS & WEB WORKER CRACKER (PHASE 5) =====
+  if (typeof CryptanalysisEngine !== 'undefined' && $('bf-mode-tabs')) {
+    // Brute-Force sub-mode tabs
+    document.querySelectorAll('#bf-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#bf-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.bf-pane').forEach(p => p.classList.remove('active'));
+        $('bf-pane-' + btn.dataset.bfMode)?.classList.add('active');
+      });
+    });
+
+    // Custom wordlist upload for Universal Brute Force
+    window.__bfCustomWords = [];
+    $('bf-wordlist-btn')?.addEventListener('click', () => $('bf-wordlist-input').click());
+    $('bf-wordlist-input')?.addEventListener('change', async () => {
+      const f = $('bf-wordlist-input').files[0];
+      if (!f) return;
+      const text = await f.text();
+      window.__bfCustomWords = text.split(/\r?\n/).map(w => w.trim()).filter(Boolean);
+      $('bf-wordlist-badge').textContent = `+${window.__bfCustomWords.length.toLocaleString()} words`;
+      showToast(`Loaded ${window.__bfCustomWords.length.toLocaleString()} custom wordlist entries`, 'success');
+    });
+
+    // Keyless Crackers (Vigenère / Repeating-Key XOR / Substitution / Playfair)
+    const SAMPLE_PARA =
+      'Cryptography is the practice and study of techniques for secure communication in the presence of adversarial behavior. ' +
+      'Modern cryptography exists at the intersection of mathematics, computer science, and information security.';
+
+    $('kl-sample-btn')?.addEventListener('click', () => {
+      const solver = $('kl-solver').value;
+      if (solver === 'vigenere') {
+        $('kl-input').value = CipherEngine.vigenere(SAMPLE_PARA, 'ZEPPELIN', true);
+        showToast('Loaded Vigenère demo (key: ZEPPELIN — not in dictionary!)', 'info');
+      } else if (solver === 'xor') {
+        const key = 'ICE';
+        const bytes = new TextEncoder().encode(SAMPLE_PARA);
+        $('kl-input').value = Array.from(bytes).map((b, i) => (b ^ key.charCodeAt(i % key.length)).toString(16).padStart(2, '0')).join('');
+        showToast('Loaded Hex Repeating-Key XOR demo (key: ICE)', 'info');
+      } else if (solver === 'substitution') {
+        $('kl-input').value = CipherEngine.substitutionCipher(SAMPLE_PARA, 'QWERTYUIOPASDFGHJKLZXCVBNM', true);
+        showToast('Loaded Substitution demo (QWERTY key alphabet)', 'info');
+      } else {
+        $('kl-input').value = CipherEngine.playfair(SAMPLE_PARA, 'MONARCHY', true);
+        showToast('Loaded Playfair demo (key: MONARCHY)', 'info');
+      }
+    });
+
+    $('kl-run-btn')?.addEventListener('click', () => {
+      const ct = $('kl-input').value.trim();
+      if (!ct) { showToast('Paste ciphertext first', 'error'); return; }
+      const solver = $('kl-solver').value;
+      const maxKey = parseInt($('kl-maxkey').value, 10) || 14;
+      const out = $('kl-results');
+      out.innerHTML = '<div class="history-empty"><span class="empty-icon">⏳</span><p>Running statistical / simulated annealing solver...</p></div>';
+
+      setTimeout(() => {
+        try {
+          let cards = [];
+          if (solver === 'vigenere') {
+            cards = CryptanalysisEngine.crackVigenere(ct, maxKey).map(r => ({
+              title: `Keyless Vigenère · Key: "${r.key}"`,
+              meta: `Length ${r.keyLength} · IC ${r.ic}`,
+              score: r.score,
+              decrypted: r.decrypted
+            }));
+          } else if (solver === 'xor') {
+            cards = CryptanalysisEngine.crackRepeatingXor(ct, { maxKeyLen: maxKey }).map(r => ({
+              title: `Repeating-Key XOR · Key: "${r.key}"`,
+              meta: `Hex 0x${r.keyHex} · Hamming ${r.hamming}`,
+              score: r.score,
+              decrypted: r.decrypted
+            }));
+          } else if (solver === 'substitution') {
+            const r = CryptanalysisEngine.crackSubstitution(ct, { restarts: 8, steps: 2200 });
+            cards = [{ title: 'Substitution (Simulated Annealing)', meta: `Recovered Alphabet: ${r.key}`, score: r.score, decrypted: r.decrypted }];
+          } else {
+            const r = CryptanalysisEngine.crackPlayfair(ct, { restarts: 4, steps: 1400 });
+            cards = [{ title: 'Playfair (Simulated Annealing)', meta: `5×5 Key Square: ${r.keySquare}`, score: r.score, decrypted: r.decrypted }];
+          }
+
+          if (!cards.length) {
+            out.innerHTML = '<div class="history-empty"><span class="empty-icon">🚫</span><p>Input too short for statistical key recovery.</p></div>';
+            return;
+          }
+          out.innerHTML = cards.map(c => {
+            const cls = c.score >= 20 ? 'high' : c.score >= 5 ? 'medium' : 'low';
+            return `
+              <div class="bf-result-card score-${cls}">
+                <div class="bf-card-top">
+                  <span class="bf-card-name">${escapeHtml(c.title)}</span>
+                  <span class="bf-score-badge ${cls}">Fitness ${c.score}</span>
+                </div>
+                <div class="bf-card-key">${escapeHtml(c.meta)}</div>
+                <div class="bf-card-preview">${escapeHtml(c.decrypted.slice(0, 320))}${c.decrypted.length > 320 ? '…' : ''}</div>
+              </div>`;
+          }).join('');
+          showToast(`Keyless solver found ${cards.length} candidate(s)!`, 'success');
+        } catch (e) {
+          showToast(e.message, 'error');
+        }
+      }, 20);
+    });
+
+    // Web Worker Hash Wordlist Cracker
+    let hcWords = Array.from(new Set([
+      ...(typeof JWTEngine !== 'undefined' ? JWTEngine.COMMON_SECRETS : []),
+      ...(typeof BruteForceEngine !== 'undefined' ? BruteForceEngine.DICTIONARY.map(w => w.toLowerCase()) : []),
+      'kryptos2026', 'letmein123', 'qwerty123', 'password1', 'welcome1', 'abc12345', 'iloveyou1'
+    ]));
+    let activeHashWorker = null;
+
+    $('hc-upload-btn')?.addEventListener('click', () => $('hc-wordlist-file').click());
+    $('hc-wordlist-file')?.addEventListener('change', async () => {
+      const f = $('hc-wordlist-file').files[0];
+      if (!f) return;
+      const text = await f.text();
+      hcWords = text.split(/\r?\n/).map(w => w.trim()).filter(Boolean);
+      $('hc-wordlist-info').textContent = `${f.name} (${hcWords.length.toLocaleString()} words)`;
+      showToast(`Loaded ${hcWords.length.toLocaleString()} words into Hash Cracker`, 'success');
+    });
+
+    $('hc-run-btn')?.addEventListener('click', async () => {
+      const target = $('hc-hash').value.trim();
+      const algo = CryptanalysisEngine.detectHashAlgo(target);
+      const resEl = $('hc-result');
+      if (!algo) {
+        resEl.className = 'compare-result no-match';
+        resEl.textContent = '❌ Invalid hex hash length (supported: 32=MD5, 40=SHA-1, 64=SHA-256, 96=SHA-384, 128=SHA-512)';
+        return;
+      }
+      if (activeHashWorker) { activeHashWorker.terminate(); activeHashWorker = null; }
+      $('hc-progress-box').style.display = 'block';
+      $('hc-progress-fill').style.width = '0%';
+      $('hc-progress-percent').textContent = '0%';
+      $('hc-progress-label').textContent = `Cracking ${algo} across ${hcWords.length.toLocaleString()} words (Web Worker)...`;
+      resEl.className = 'compare-result';
+      resEl.textContent = '';
+
+      const finish = (data) => {
+        $('hc-progress-fill').style.width = '100%';
+        $('hc-progress-percent').textContent = '100%';
+        if (data.found) {
+          resEl.className = 'compare-result match';
+          resEl.textContent = `✅ CRACKED (${data.algo}): "${data.plaintext}" — ${data.tested.toLocaleString()} hashes in ${data.elapsedMs}ms`;
+          showToast(`Hash cracked: "${data.plaintext}"`, 'success');
+        } else {
+          resEl.className = 'compare-result no-match';
+          resEl.textContent = `🚫 Not found in ${data.total.toLocaleString()} wordlist entries (${data.elapsedMs}ms)`;
+          showToast('Hash not found in wordlist', 'info');
+        }
+      };
+
+      try {
+        activeHashWorker = new Worker('hash-worker.js');
+        activeHashWorker.onmessage = (ev) => {
+          const d = ev.data;
+          if (d.type === 'progress') {
+            $('hc-progress-fill').style.width = d.percent + '%';
+            $('hc-progress-percent').textContent = d.percent + '%';
+            $('hc-progress-label').textContent = `Tested ${d.tested.toLocaleString()} / ${d.total.toLocaleString()} (${algo})...`;
+          } else if (d.type === 'done') {
+            activeHashWorker.terminate(); activeHashWorker = null;
+            finish(d);
+          } else if (d.type === 'error') {
+            resEl.className = 'compare-result no-match';
+            resEl.textContent = '❌ ' + d.message;
+          }
+        };
+        activeHashWorker.onerror = async () => {
+          // Graceful fallback if Worker is blocked (e.g. file:// origin)
+          activeHashWorker = null;
+          const d = await CryptanalysisEngine.crackHashWithWordlist(target, hcWords);
+          finish(d);
+        };
+        activeHashWorker.postMessage({ targetHash: target, algo, words: hcWords });
+      } catch {
+        const d = await CryptanalysisEngine.crackHashWithWordlist(target, hcWords);
+        finish(d);
+      }
+    });
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -1727,6 +1910,8 @@
       { icon: '📊', title: 'Statistical Cryptanalysis & Auto-Detect', cat: 'Section', run: () => navigateToSection('analysis') },
       { icon: '🔑', title: 'Cryptographic Hashing (SHA-2, MD5, CRC-32)', cat: 'Section', run: () => navigateToSection('hash') },
       { icon: '💥', title: 'Universal Brute-Force Engine', cat: 'Section', run: () => navigateToSection('bruteforce') },
+      { icon: '🧠', title: 'Keyless Cryptanalysis (Vigenère, XOR, Annealing)', cat: 'Phase 5', run: () => { navigateToSection('bruteforce'); document.querySelector('#bf-mode-tabs .cat-btn[data-bf-mode="keyless"]')?.click(); } },
+      { icon: '⚡', title: 'Web Worker Hash Wordlist Cracker', cat: 'Phase 5', run: () => { navigateToSection('bruteforce'); document.querySelector('#bf-mode-tabs .cat-btn[data-bf-mode="hashcrack"]')?.click(); } },
       { icon: '📜', title: 'Operation History', cat: 'Section', run: () => navigateToSection('history') }
     ];
     for (const [cat, algos] of Object.entries(CipherEngine.algorithms)) {
