@@ -43,9 +43,12 @@ const BruteForceEngine = {
     return 'unknown';
   },
 
-  async runAll(text, categoryFilter, progressCallback) {
+  async runAll(text, categoryFilter, progressCallback, customWords = []) {
     const results = [];
     const allTasks = [];
+    this._activeDict = customWords && customWords.length
+      ? Array.from(new Set([...customWords.map(w => w.trim().toUpperCase()).filter(Boolean), ...this.DICTIONARY]))
+      : this.DICTIONARY;
 
     // Build task list from all categories
     for (const [cat, algos] of Object.entries(CipherEngine.algorithms)) {
@@ -128,15 +131,22 @@ const BruteForceEngine = {
         break;
       }
 
-      // === VIGENERE: dictionary attack, keep top 5 ===
+      // === VIGENERE: dictionary + keyless IC/Chi-Squared attack, keep top 5 ===
       case 'vigenere': {
         const candidates = [];
-        for (const key of this.DICTIONARY) {
+        const dict = this._activeDict || this.DICTIONARY;
+        for (const key of dict) {
           try {
             const dec = CipherEngine.process('vigenere', text, key, false);
             const score = AnalysisEngine.scoreEnglish(dec);
             candidates.push({ algoId, algoName, key: `key: ${key}`, decrypted: dec, score, category });
           } catch (e) {}
+        }
+        if (typeof CryptanalysisEngine !== 'undefined') {
+          for (const k of CryptanalysisEngine.crackVigenere(text, 12).slice(0, 3)) {
+            const score = AnalysisEngine.scoreEnglish(k.decrypted);
+            candidates.push({ algoId, algoName, key: `keyless (IC): ${k.key}`, decrypted: k.decrypted, score, category });
+          }
         }
         candidates.sort((a, b) => b.score - a.score);
         results.push(...candidates.slice(0, 5));
@@ -146,7 +156,8 @@ const BruteForceEngine = {
       // === BEAUFORT: dictionary attack, keep top 5 ===
       case 'beaufort': {
         const candidates = [];
-        for (const key of this.DICTIONARY) {
+        const dict = this._activeDict || this.DICTIONARY;
+        for (const key of dict) {
           try {
             const dec = CipherEngine.process('beaufort', text, key, false);
             const score = AnalysisEngine.scoreEnglish(dec);
@@ -161,7 +172,8 @@ const BruteForceEngine = {
       // === COLUMNAR: dictionary attack, keep top 5 ===
       case 'columnar': {
         const candidates = [];
-        for (const key of this.DICTIONARY) {
+        const dict = this._activeDict || this.DICTIONARY;
+        for (const key of dict) {
           try {
             const dec = CipherEngine.process('columnar', text, key, false);
             const score = AnalysisEngine.scoreEnglish(dec);
@@ -176,7 +188,8 @@ const BruteForceEngine = {
       // === XOR: dictionary attack, keep top 5 ===
       case 'xor': {
         const candidates = [];
-        for (const key of this.DICTIONARY) {
+        const dict = this._activeDict || this.DICTIONARY;
+        for (const key of dict) {
           try {
             const dec = CipherEngine.process('xor', text, key, false);
             if (this._isPrintable(dec)) {
