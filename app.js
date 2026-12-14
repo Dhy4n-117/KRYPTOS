@@ -1824,6 +1824,214 @@
     });
   }
 
+  // ===== STEGANOGRAPHY & BINARY FORENSICS WORKBENCH (PHASE 6) =====
+  if (typeof ForensicsEngine !== 'undefined' && $('section-forensics')) {
+    let loadedImageData = null; // { width, height, data: Uint8ClampedArray, name }
+    let loadedBinBytes = null;
+    let hexOffset = 0;
+    const HEX_PAGE = 512;
+
+    // Sub-mode tabs
+    document.querySelectorAll('#for-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#for-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.for-pane').forEach(p => p.classList.remove('active'));
+        $('for-pane-' + btn.dataset.forMode)?.classList.add('active');
+        if (btn.dataset.forMode === 'bitplane' && loadedImageData) renderBitPlane();
+      });
+    });
+
+    const stegoCanvas = $('stego-canvas');
+    const bpCanvas = $('bp-canvas');
+
+    function loadImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          stegoCanvas.width = img.width;
+          stegoCanvas.height = img.height;
+          const ctx = stegoCanvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0);
+          const idata = ctx.getImageData(0, 0, img.width, img.height);
+          loadedImageData = { width: img.width, height: img.height, data: idata.data, name: file.name };
+          const cap = ForensicsEngine.maxLsbCapacityBytes(idata.data.length);
+          $('stego-cap').textContent = `${img.width}×${img.height} · Max ${(cap / 1024).toFixed(1)} KB`;
+          const info = $('stego-file-info');
+          info.style.display = 'inline-flex';
+          info.textContent = `🖼️ ${file.name} (${img.width}×${img.height})`;
+          $('stego-status').textContent = '';
+          renderBitPlane();
+          showToast(`Loaded ${file.name} into Canvas`, 'success');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const stegoDrop = $('stego-dropzone');
+    const stegoInput = $('stego-file-input');
+    stegoDrop.addEventListener('click', () => stegoInput.click());
+    stegoInput.addEventListener('change', () => loadImageFile(stegoInput.files[0]));
+    stegoDrop.addEventListener('dragover', e => { e.preventDefault(); stegoDrop.classList.add('drag-over'); });
+    stegoDrop.addEventListener('dragleave', () => stegoDrop.classList.remove('drag-over'));
+    stegoDrop.addEventListener('drop', e => { e.preventDefault(); stegoDrop.classList.remove('drag-over'); loadImageFile(e.dataTransfer.files[0]); });
+
+    $('stego-embed-btn').addEventListener('click', async () => {
+      if (!loadedImageData) { showToast('Load an image first', 'error'); return; }
+      const text = $('stego-text').value;
+      if (!text) { showToast('Enter secret payload to embed', 'error'); return; }
+      const pass = $('stego-pass').value;
+      const st = $('stego-status');
+      try {
+        const res = await ForensicsEngine.embedTextInImageData(loadedImageData.data, text, pass);
+        const ctx = stegoCanvas.getContext('2d');
+        const outImg = new ImageData(res.rgba, loadedImageData.width, loadedImageData.height);
+        ctx.putImageData(outImg, 0, 0);
+        loadedImageData.data = res.rgba;
+        renderBitPlane();
+        // Download lossless PNG
+        stegoCanvas.toBlob(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = loadedImageData.name.replace(/\.[^.]+$/, '') + '_stego.png';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        }, 'image/png');
+        st.className = 'mc-file-status ok';
+        st.textContent = `✅ Embedded ${res.usedBytes} B (${res.utilizationPct}% capacity${res.encrypted ? ', AES-256-GCM encrypted' : ''}) and exported lossless PNG!`;
+        showToast('Stego PNG generated & downloaded!', 'success');
+      } catch (e) {
+        st.className = 'mc-file-status err';
+        st.textContent = '❌ ' + e.message;
+        showToast(e.message, 'error');
+      }
+    });
+
+    $('stego-extract-btn').addEventListener('click', async () => {
+      if (!loadedImageData) { showToast('Load a PNG image first', 'error'); return; }
+      const pass = $('stego-pass').value;
+      const st = $('stego-status');
+      try {
+        const res = await ForensicsEngine.extractTextFromImageData(loadedImageData.data, pass);
+        if (!res.found) {
+          st.className = 'mc-file-status err';
+          st.textContent = '🚫 No KRYPTOS LSB steganography header ("KSTG") found in this image.';
+          showToast('No hidden payload found', 'info');
+          return;
+        }
+        if (res.locked) {
+          st.className = 'mc-file-status err';
+          st.textContent = '🔐 Hidden payload is AES-256-GCM encrypted! Enter the passphrase above and click Extract again.';
+          showToast('Passphrase required to decrypt hidden payload', 'error');
+          return;
+        }
+        $('stego-text').value = res.text;
+        st.className = 'mc-file-status ok';
+        st.textContent = `✅ Extracted hidden payload (${res.text.length} chars${res.encrypted ? ' · AES-256-GCM authenticated' : ''})!`;
+        showToast('Hidden payload extracted!', 'success');
+      } catch (e) {
+        st.className = 'mc-file-status err';
+        st.textContent = '❌ ' + e.message;
+        showToast(e.message, 'error');
+      }
+    });
+
+    // Bit-Plane Visualizer
+    function renderBitPlane() {
+      if (!loadedImageData) return;
+      const ch = $('bp-channel').value;
+      const bit = parseInt($('bp-bit').value, 10) || 0;
+      bpCanvas.width = loadedImageData.width;
+      bpCanvas.height = loadedImageData.height;
+      const plane = ForensicsEngine.extractBitPlane(loadedImageData.data, ch, bit);
+      bpCanvas.getContext('2d').putImageData(new ImageData(plane, loadedImageData.width, loadedImageData.height), 0, 0);
+      $('bp-info').textContent = `${loadedImageData.name} · Channel: ${ch.toUpperCase()} · Bit ${bit}`;
+    }
+    $('bp-channel').addEventListener('change', renderBitPlane);
+    $('bp-bit').addEventListener('change', renderBitPlane);
+    $('bp-load-btn').addEventListener('click', () => stegoInput.click());
+
+    // Binary Hex Dump & Sliding-Window Entropy Heatmap
+    function renderHexPage() {
+      if (!loadedBinBytes) return;
+      $('hexdump-pre').textContent = ForensicsEngine.formatHexDump(loadedBinBytes, { offset: hexOffset, limit: HEX_PAGE });
+      const end = Math.min(loadedBinBytes.length, hexOffset + HEX_PAGE);
+      $('hex-page-info').textContent = `0x${hexOffset.toString(16).padStart(8, '0')} – 0x${end.toString(16).padStart(8, '0')} / ${loadedBinBytes.length.toLocaleString()} B`;
+    }
+
+    function drawEntropyHeatmap(ent) {
+      const canvas = $('entropy-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#070910';
+      ctx.fillRect(0, 0, w, h);
+
+      // Reference line at 7.2 bits/byte (encrypted/compressed threshold)
+      const yThresh = h - (7.2 / 8) * (h - 20) - 10;
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, yThresh); ctx.lineTo(w, yThresh); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const wins = ent.windows;
+      const barW = Math.max(2, w / Math.max(1, wins.length));
+      wins.forEach((pt, idx) => {
+        const bh = (pt.entropy / 8) * (h - 20);
+        const x = idx * barW;
+        const y = h - bh - 10;
+        ctx.fillStyle = pt.entropy >= 7.2 ? '#f472b6' : pt.entropy >= 5.5 ? '#f59e0b' : '#22d3ee';
+        ctx.fillRect(x, y, Math.max(1, barW - 1), bh);
+      });
+    }
+
+    async function inspectBinaryFile(file) {
+      if (!file) return;
+      loadedBinBytes = new Uint8Array(await file.arrayBuffer());
+      hexOffset = 0;
+
+      const info = $('hex-file-info');
+      info.style.display = 'inline-flex';
+      info.textContent = `🧬 ${file.name} (${loadedBinBytes.length.toLocaleString()} bytes)`;
+
+      const sigs = ForensicsEngine.detectFileSignatures(loadedBinBytes);
+      const ent = ForensicsEngine.slidingEntropy(loadedBinBytes, 256, 128);
+      const embHtml = sigs.embedded.length
+        ? sigs.embedded.map(e => `${e.name} @ 0x${e.offset.toString(16)}`).join(', ')
+        : 'None detected';
+
+      const grid = $('hex-meta-grid');
+      grid.style.display = 'grid';
+      grid.innerHTML = `
+        <div class="pki-kv"><div class="pki-kv-label">Primary File Signature</div><div class="pki-kv-val ok">${escapeHtml(sigs.primary.name)} (${escapeHtml(sigs.primary.ext)})</div></div>
+        <div class="pki-kv"><div class="pki-kv-label">Overall Shannon Entropy</div><div class="pki-kv-val">${ent.overall} / 8.0 bits · ${escapeHtml(ent.classification)}</div></div>
+        <div class="pki-kv full"><div class="pki-kv-label">Embedded / Polyglot Signatures</div><div class="pki-kv-val">${escapeHtml(embHtml)}</div></div>
+      `;
+
+      $('entropy-panel').style.display = 'flex';
+      $('entropy-summary').textContent = `Overall ${ent.overall} bits/B · ${ent.highEntropyRegions} high-entropy window(s) (≥7.2)`;
+      drawEntropyHeatmap(ent);
+
+      $('hexdump-panel').style.display = 'flex';
+      renderHexPage();
+      showToast(`Analyzed ${file.name} (${sigs.primary.name})`, 'success');
+    }
+
+    const hexDrop = $('hex-dropzone');
+    const hexInput = $('hex-file-input');
+    hexDrop.addEventListener('click', () => hexInput.click());
+    hexInput.addEventListener('change', () => inspectBinaryFile(hexInput.files[0]));
+    hexDrop.addEventListener('dragover', e => { e.preventDefault(); hexDrop.classList.add('drag-over'); });
+    hexDrop.addEventListener('dragleave', () => hexDrop.classList.remove('drag-over'));
+    hexDrop.addEventListener('drop', e => { e.preventDefault(); hexDrop.classList.remove('drag-over'); inspectBinaryFile(e.dataTransfer.files[0]); });
+
+    $('hex-prev-btn').addEventListener('click', () => { hexOffset = Math.max(0, hexOffset - HEX_PAGE); renderHexPage(); });
+    $('hex-next-btn').addEventListener('click', () => { if (loadedBinBytes && hexOffset + HEX_PAGE < loadedBinBytes.length) { hexOffset += HEX_PAGE; renderHexPage(); } });
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -1912,6 +2120,9 @@
       { icon: '💥', title: 'Universal Brute-Force Engine', cat: 'Section', run: () => navigateToSection('bruteforce') },
       { icon: '🧠', title: 'Keyless Cryptanalysis (Vigenère, XOR, Annealing)', cat: 'Phase 5', run: () => { navigateToSection('bruteforce'); document.querySelector('#bf-mode-tabs .cat-btn[data-bf-mode="keyless"]')?.click(); } },
       { icon: '⚡', title: 'Web Worker Hash Wordlist Cracker', cat: 'Phase 5', run: () => { navigateToSection('bruteforce'); document.querySelector('#bf-mode-tabs .cat-btn[data-bf-mode="hashcrack"]')?.click(); } },
+      { icon: '🖼️', title: 'PNG LSB Steganography (AES-GCM Optional)', cat: 'Forensics', run: () => navigateToSection('forensics') },
+      { icon: '🔬', title: 'Image Bit-Plane Visualizer (LSB → MSB)', cat: 'Forensics', run: () => { navigateToSection('forensics'); document.querySelector('#for-mode-tabs .cat-btn[data-for-mode="bitplane"]')?.click(); } },
+      { icon: '🧬', title: 'Binary Hex Dump, Magic-Byte & Entropy Heatmap', cat: 'Forensics', run: () => { navigateToSection('forensics'); document.querySelector('#for-mode-tabs .cat-btn[data-for-mode="hex"]')?.click(); } },
       { icon: '📜', title: 'Operation History', cat: 'Section', run: () => navigateToSection('history') }
     ];
     for (const [cat, algos] of Object.entries(CipherEngine.algorithms)) {

@@ -1683,6 +1683,35 @@ textarea::placeholder { color: var(--text-muted); }
 .compare-result.match { display: block; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--accent-green); }
 .compare-result.no-match { display: block; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.35); color: var(--accent-red); }
 
+/* ===== FORENSICS & STEGANOGRAPHY (PHASE 6) ===== */
+.for-pane { display: none; }
+.for-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }
+.stego-preview-box { min-height: 280px; }
+.canvas-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 6, 12, 0.7);
+  min-height: 220px;
+}
+.canvas-stage canvas { max-width: 100%; max-height: 360px; border-radius: 8px; border: 1px solid var(--border); image-rendering: pixelated; }
+.entropy-stage { padding: 14px 18px; background: rgba(4, 6, 12, 0.75); }
+.entropy-stage canvas { width: 100%; height: 140px; display: block; border-radius: 8px; }
+.hexdump-pre {
+  margin: 0;
+  padding: 16px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.65;
+  color: var(--accent-cyan);
+  overflow-x: auto;
+  max-height: 380px;
+  overflow-y: auto;
+  background: rgba(4, 6, 12, 0.6);
+}
+
 /* ===== BRUTE FORCE SECTION ===== */
 .bf-pane { display: none; }
 .bf-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }

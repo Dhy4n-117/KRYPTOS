@@ -49,8 +49,9 @@ KRYPTOS is growing from a classical cryptanalysis toolkit into a **modern, real-
 - [x] Web Worker multi-threading (`hash-worker.js`) and custom `.txt` wordlist upload for hash cracking and brute force
 - [x] Automated Phase 5 verification suite (`tests/phase5.test.js`)
 
-## ⏳ Phase 6: Steganography & Binary Forensics
-- [ ] PNG LSB steganography: embed and extract (optionally AES-encrypted) payloads via Canvas
-- [ ] Bit-plane visualiser
-- [ ] Interactive hex dump with magic-byte file signature detection
-- [ ] Sliding-window Shannon entropy heatmap to spot encrypted or compressed regions
+## ✅ Phase 6: Steganography & Binary Forensics
+- [x] PNG LSB steganography: embed and extract (optionally AES-256-GCM encrypted) payloads via Canvas (Alpha untouched)
+- [x] Visual Bit-Plane Visualizer (Bit 0 LSB through Bit 7 MSB across RGB / R / G / B channels)
+- [x] Interactive paginated hex dump with 18+ magic-byte file signature & embedded polyglot detection
+- [x] Sliding-window Shannon entropy heatmap to spot encrypted or compressed binary regions
+- [x] Automated Phase 6 verification suite (`tests/phase6.test.js`)

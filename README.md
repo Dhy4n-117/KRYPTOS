@@ -51,6 +51,13 @@
 - **Web Worker Hash Cracker & Custom Wordlists** — Off-main-thread MD5/SHA-1/SHA-256/SHA-384/SHA-512 cracking via `hash-worker.js` + `.txt` wordlist upload for Brute Force
 - **Verified Test Suite** — run `node tests/phase5.test.js`
 
+### 🔬 Steganography & Binary Forensics (Phase 6)
+- **PNG LSB Steganography** — Embed and extract plaintext or **AES-256-GCM encrypted** payloads inside RGB pixel least-significant bits via HTML5 Canvas (exports lossless PNG)
+- **Bit-Plane Visualizer** — Inspect Bit 0 (LSB) through Bit 7 (MSB) across RGB, Red, Green, or Blue channels to spot hidden anomalies
+- **Binary Hex Dump & Magic-Byte Detector** — Paginated hex/ASCII viewer with 18+ file signature detectors (`PNG`, `PDF`, `ZIP`, `ELF`, `PE`, `KRYF`, `OpenSSL`) and embedded polyglot scanner
+- **Sliding-Window Shannon Entropy Heatmap** — Visualizes byte entropy (0–8 bits/byte) to pinpoint encrypted or compressed regions
+- **Verified Test Suite** — run `node tests/phase6.test.js` (42/42 total tests across Phases 1–6)
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|

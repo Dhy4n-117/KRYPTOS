@@ -76,6 +76,10 @@
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 001.7 3h10.6a2 2 0 001.7-3l-5-9V3"/></svg>
                     <span class="nav-label">Recipe</span>
                 </button>
+                <button class="nav-btn" data-section="forensics" id="nav-forensics">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
+                    <span class="nav-label">Forensics</span>
+                </button>
                 <button class="nav-btn" data-section="cipher" id="nav-cipher">
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                     <span class="nav-label">Ciphers</span>
@@ -294,7 +298,7 @@
                         <span class="section-eyebrow">ENGINEERING ROADMAP</span>
                         <h3>Building the ultimate open-source browser crypto suite</h3>
                     </div>
-                    <span class="roadmap-progress-pill">Phase 5 / 6 Complete</span>
+                    <span class="roadmap-progress-pill">Phase 6 / 6 Complete ✨</span>
                 </div>
                 <div class="roadmap-track">
                     <div class="roadmap-step done">
@@ -322,7 +326,7 @@
                         <strong>Auto Cryptanalysis</strong>
                         <span>Keyless Vigenère &amp; Workers</span>
                     </div>
-                    <div class="roadmap-step">
+                    <div class="roadmap-step done">
                         <span class="step-num">06</span>
                         <strong>Stego &amp; Binaries</strong>
                         <span>PNG LSB &amp; Entropy heatmap</span>
@@ -1426,6 +1430,133 @@
             </div>
         </section>
 
+        <!-- ==================== FORENSICS & STEGANOGRAPHY SECTION ==================== -->
+        <section id="section-forensics" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">PHASE 6 · STEGANOGRAPHY &amp; BINARY FORENSICS</span>
+                    <h2>🔬 LSB Steganography, Bit-Planes &amp; Binary Forensics</h2>
+                    <p class="section-desc">Hide AES-256-GCM encrypted secrets inside PNG pixels, inspect visual bit-planes, detect magic-byte file signatures, and map Shannon entropy across binaries.</p>
+                </div>
+            </div>
+
+            <div class="cipher-categories" id="for-mode-tabs">
+                <button class="cat-btn active" data-for-mode="stego"><span class="cat-icon">🖼️</span><span>PNG LSB Steganography</span></button>
+                <button class="cat-btn" data-for-mode="bitplane"><span class="cat-icon">🔬</span><span>Bit-Plane Visualizer</span></button>
+                <button class="cat-btn" data-for-mode="hex"><span class="cat-icon">🧬</span><span>Hex Dump &amp; Entropy Heatmap</span></button>
+            </div>
+
+            <!-- Forensics Mode 1: PNG LSB Steganography -->
+            <div class="for-pane active" id="for-pane-stego">
+                <div class="mc-file-card spotlight-card">
+                    <div class="mc-dropzone" id="stego-dropzone">
+                        <input type="file" id="stego-file-input" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+                        <span class="mc-drop-icon">🖼️</span>
+                        <h3>Drop an image here or click to load into Canvas</h3>
+                        <p>Embeds secret data into RGB least-significant bits (Alpha untouched) and exports a lossless PNG.</p>
+                        <div class="mc-file-selected" id="stego-file-info" style="display:none"></div>
+                    </div>
+
+                    <div class="pki-dual-grid">
+                        <div class="workbench-panel spotlight-card stego-preview-box">
+                            <div class="panel-header"><h3><span class="header-dot"></span>Image Canvas Preview</h3><span class="char-count" id="stego-cap">—</span></div>
+                            <div class="canvas-stage"><canvas id="stego-canvas"></canvas></div>
+                        </div>
+                        <div class="workbench-panel spotlight-card">
+                            <div class="panel-header"><h3><span class="header-dot output"></span>Secret Payload</h3></div>
+                            <textarea id="stego-text" placeholder="Enter secret message to hide inside image pixels (or click Extract to read from a stego PNG)..." spellcheck="false"></textarea>
+                            <div style="padding:12px 16px;border-top:1px solid var(--border)">
+                                <div class="key-input-group">
+                                    <label for="stego-pass">Optional AES-256-GCM Passphrase</label>
+                                    <input type="password" id="stego-pass" placeholder="Leave blank for plaintext LSB, or enter passphrase to encrypt..." autocomplete="off" spellcheck="false">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mc-file-actions">
+                        <button id="stego-embed-btn" class="process-btn">
+                            <span class="process-text">EMBED &amp; DOWNLOAD STEGO PNG</span>
+                            <span class="process-icon">🔒</span>
+                        </button>
+                        <button id="stego-extract-btn" class="run-btn mc-dec-action">🔍 Extract Hidden Payload from Image</button>
+                    </div>
+                    <div class="mc-file-status" id="stego-status"></div>
+                </div>
+            </div>
+
+            <!-- Forensics Mode 2: Bit-Plane Visualizer -->
+            <div class="for-pane" id="for-pane-bitplane">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="bp-channel">Color Channel</label>
+                        <select id="bp-channel">
+                            <option value="all" selected>All RGB Channels</option>
+                            <option value="r">Red Channel</option>
+                            <option value="g">Green Channel</option>
+                            <option value="b">Blue Channel</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="bp-bit">Bit Plane (0 = LSB · 7 = MSB)</label>
+                        <select id="bp-bit">
+                            <option value="0" selected>Bit 0 (LSB — Stego Layer)</option>
+                            <option value="1">Bit 1</option>
+                            <option value="2">Bit 2</option>
+                            <option value="3">Bit 3</option>
+                            <option value="4">Bit 4</option>
+                            <option value="5">Bit 5</option>
+                            <option value="6">Bit 6</option>
+                            <option value="7">Bit 7 (MSB — Structure)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <button id="bp-load-btn" class="run-btn" style="padding:11px 16px;border-radius:var(--radius-sm)">🖼️ Load Image for Bit-Plane</button>
+                    </div>
+                </div>
+                <div class="workbench-panel spotlight-card stego-preview-box">
+                    <div class="panel-header"><h3><span class="header-dot bf"></span>Bit-Plane Output</h3><span class="char-count" id="bp-info">Load an image in Stego or click above</span></div>
+                    <div class="canvas-stage"><canvas id="bp-canvas"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Forensics Mode 3: Binary Hex Dump & Sliding-Window Entropy Heatmap -->
+            <div class="for-pane" id="for-pane-hex">
+                <div class="mc-file-card spotlight-card">
+                    <div class="mc-dropzone" id="hex-dropzone">
+                        <input type="file" id="hex-file-input" hidden>
+                        <span class="mc-drop-icon">🧬</span>
+                        <h3>Drop any binary file for Magic-Byte, Entropy &amp; Hex Inspection</h3>
+                        <p>Detects 18+ file signatures (PNG, PDF, ZIP, ELF, PE, KRYF, OpenSSL), embedded polyglots, and encrypted regions.</p>
+                        <div class="mc-file-selected" id="hex-file-info" style="display:none"></div>
+                    </div>
+
+                    <div class="pki-kv-grid" id="hex-meta-grid" style="display:none"></div>
+
+                    <div class="workbench-panel spotlight-card" id="entropy-panel" style="display:none;min-height:auto">
+                        <div class="panel-header">
+                            <h3><span class="header-dot hash"></span>Sliding-Window Shannon Entropy Heatmap (0.0 – 8.0 bits/byte)</h3>
+                            <span class="char-count" id="entropy-summary">—</span>
+                        </div>
+                        <div class="entropy-stage"><canvas id="entropy-canvas" width="900" height="140"></canvas></div>
+                    </div>
+
+                    <div class="workbench-panel spotlight-card" id="hexdump-panel" style="display:none;min-height:280px">
+                        <div class="panel-header">
+                            <h3><span class="header-dot"></span>Interactive Hex Dump</h3>
+                            <div class="panel-actions">
+                                <button id="hex-prev-btn" class="mini-btn" title="Previous 512 bytes">◀ Prev</button>
+                                <span class="char-count" id="hex-page-info">0x00000000</span>
+                                <button id="hex-next-btn" class="mini-btn" title="Next 512 bytes">Next ▶</button>
+                            </div>
+                        </div>
+                        <pre class="hexdump-pre" id="hexdump-pre"></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ==================== HISTORY SECTION ==================== -->
         <section id="section-history" class="section">
             <div class="history-header">
@@ -1491,6 +1622,7 @@
     <script src="magic.js"></script>
     <script src="hashing.js"></script>
     <script src="cryptanalysis.js"></script>
+    <script src="forensics.js"></script>
     <script src="bruteforce.js"></script>
     <script src="app.js"></script>
 </body>
