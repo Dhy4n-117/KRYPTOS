@@ -1683,9 +1683,27 @@ textarea::placeholder { color: var(--text-muted); }
 .compare-result.match { display: block; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--accent-green); }
 .compare-result.no-match { display: block; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.35); color: var(--accent-red); }
 
-/* ===== VAULT, SSS & BIP-39 ===== */
+/* ===== VAULT, SSS, BIP-39 & TOTP ===== */
 .vault-pane { display: none; }
 .vault-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }
+.totp-display-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 26px 28px;
+  box-shadow: var(--shadow-card);
+}
+.totp-code-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.totp-code {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+}
+.totp-footer-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 
 /* ===== FORENSICS & STEGANOGRAPHY (PHASE 6) ===== */
 .for-pane { display: none; }

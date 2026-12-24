@@ -58,6 +58,12 @@
 - **Sliding-Window Shannon Entropy Heatmap** — Visualizes byte entropy (0–8 bits/byte) to pinpoint encrypted or compressed regions
 - **Verified Test Suite** — run `node tests/phase6.test.js` (42/42 total tests across Phases 1–6)
 
+### 🗝️ Secret Management, BIP-39 Seeds, TOTP 2FA & Encrypted Vault
+- **Shamir's Secret Sharing** — K-of-N threshold splitting and Lagrange reconstruction over GF(256)
+- **BIP-39 / BIP-32 Seed Lab** — Entropy checksum & 11-bit index inspector, PBKDF2-HMAC-SHA512 seed derivation, and BIP-32 master root keys (`node tests/sss.test.js`)
+- **TOTP 2FA Authenticator (RFC 6238)** — Live 6/8-digit SHA-1/256/512 codes with countdown bar and `otpauth://` URI support
+- **CSPRNG Password Lab & AES-256-GCM Local Vault** — Unbiased rejection-sampled passwords, Diceware passphrases, and an AES-256-GCM sealed credential vault (`node tests/totp.test.js`)
+
 ### 🔐 Cipher Engine — 25+ Algorithms
 | Category | Ciphers |
 |----------|---------|

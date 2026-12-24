@@ -2130,6 +2130,186 @@
     });
   }
 
+  // ===== TOTP (RFC 6238), PASSWORD LAB & LOCAL ENCRYPTED VAULT =====
+  if (typeof AuthVaultLab !== 'undefined' && $('vault-pane-totp')) {
+    // Live TOTP 2FA Authenticator
+    async function refreshTotp() {
+      const rawInput = ($('totp-secret')?.value || '').trim();
+      if (!rawInput) return;
+      try {
+        let secret = rawInput;
+        let algorithm = $('totp-algo').value;
+        let digits = parseInt($('totp-digits').value, 10) || 6;
+        let period = parseInt($('totp-period').value, 10) || 30;
+        if (rawInput.toLowerCase().startsWith('otpauth://')) {
+          const parsed = AuthVaultLab.parseOtpAuthUri(rawInput);
+          secret = parsed.secret;
+          algorithm = parsed.algorithm;
+          digits = parsed.digits;
+          period = parsed.period;
+        }
+        const res = await AuthVaultLab.generateTOTP(secret, { algorithm, digits, period });
+        const mid = Math.ceil(res.code.length / 2);
+        $('totp-code-value').textContent = res.code.slice(0, mid) + ' ' + res.code.slice(mid);
+        $('totp-code-value').dataset.rawCode = res.code;
+        $('totp-meta-label').textContent = `RFC 6238 LIVE CODE · ${res.algorithm} · ${res.period}s`;
+        $('totp-timer-text').textContent = `Refreshes in ${res.remainingSeconds}s (counter #${res.counter})`;
+        $('totp-timer-bar').style.width = ((res.remainingSeconds / res.period) * 100) + '%';
+        $('totp-uri-preview').textContent = AuthVaultLab.buildOtpAuthUri({ secret, algorithm, digits, period });
+      } catch (e) {
+        $('totp-code-value').textContent = 'INVALID';
+        $('totp-timer-text').textContent = e.message;
+      }
+    }
+
+    $('totp-gen-secret')?.addEventListener('click', () => {
+      $('totp-secret').value = AuthVaultLab.generateBase32Secret(20);
+      refreshTotp();
+      showToast('Generated 160-bit Base32 TOTP secret', 'info');
+    });
+    ['totp-secret', 'totp-algo', 'totp-digits', 'totp-period'].forEach(id => {
+      $(id)?.addEventListener('input', refreshTotp);
+      $(id)?.addEventListener('change', refreshTotp);
+    });
+    $('totp-copy-btn')?.addEventListener('click', () => {
+      const code = $('totp-code-value').dataset.rawCode;
+      if (code) { navigator.clipboard.writeText(code); showToast('TOTP code copied!', 'success'); }
+    });
+    refreshTotp();
+    setInterval(refreshTotp, 1000);
+
+    // Password & Diceware Generator Lab
+    const pgLen = $('pg-len');
+    pgLen?.addEventListener('input', () => { $('pg-len-val').textContent = pgLen.value; });
+
+    function runPassGen() {
+      try {
+        const res = AuthVaultLab.generatePassword({
+          length: parseInt(pgLen.value, 10),
+          upper: $('pg-upper').checked,
+          lower: $('pg-lower').checked,
+          digits: $('pg-digits').checked,
+          symbols: $('pg-symbols').checked,
+          excludeAmbiguous: $('pg-noamb').checked
+        });
+        $('pg-output').value = res.password;
+        $('pg-entropy-label').textContent = `Entropy: ~${res.entropyBits} bits (unbiased CSPRNG, pool size ${res.poolSize})`;
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+    $('pg-gen-btn')?.addEventListener('click', runPassGen);
+    $('pg-dice-btn')?.addEventListener('click', () => {
+      const res = AuthVaultLab.generateDicewarePassphrase({ words: 6, separator: '-', capitalize: true, includeNumber: true });
+      $('pg-output').value = res.passphrase;
+      $('pg-entropy-label').textContent = `Diceware Passphrase: ~${res.entropyBits} bits (${res.wordCount} words + 3-digit salt)`;
+    });
+    $('pg-copy-btn')?.addEventListener('click', () => {
+      if ($('pg-output').value) { navigator.clipboard.writeText($('pg-output').value); showToast('Copied generated secret!', 'success'); }
+    });
+    runPassGen();
+
+    // Local AES-256-GCM Encrypted Credential Vault
+    const VAULT_STORAGE_KEY = 'kryptos_encrypted_vault_v1';
+    let unlockedMaster = null;
+    let vaultEntries = [];
+
+    function renderVaultEntries() {
+      const list = $('lv-list');
+      if (!vaultEntries.length) {
+        list.innerHTML = '<div class="char-count" style="padding:12px 0">No saved credentials yet.</div>';
+        return;
+      }
+      list.innerHTML = vaultEntries.map(item => `
+        <div class="history-item" style="grid-template-columns:1fr auto">
+          <div class="history-preview">
+            <span class="history-output-preview">${escapeHtml(item.title)} (${escapeHtml(item.username || 'no user')})</span>
+            <span class="history-input-preview">••••••••••••</span>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="mini-btn" data-lv-copy="${item.id}" title="Copy Password">📋</button>
+            <button type="button" class="mini-btn" data-lv-del="${item.id}" title="Delete">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function persistVault() {
+      const sealed = await AuthVaultLab.sealVault(vaultEntries, unlockedMaster);
+      localStorage.setItem(VAULT_STORAGE_KEY, sealed);
+    }
+
+    $('lv-unlock-btn')?.addEventListener('click', async () => {
+      const master = $('lv-master').value;
+      const st = $('lv-status');
+      if (!master) { showToast('Enter a master passphrase', 'error'); return; }
+      const existing = localStorage.getItem(VAULT_STORAGE_KEY);
+      try {
+        vaultEntries = existing ? await AuthVaultLab.openVault(existing, master) : [];
+        unlockedMaster = master;
+        $('lv-body').style.display = 'flex';
+        $('lv-lock-btn').style.display = 'inline-block';
+        $('lv-unlock-btn').style.display = 'none';
+        $('lv-master').disabled = true;
+        renderVaultEntries();
+        st.className = 'mc-file-status ok';
+        st.textContent = existing
+          ? `Vault unlocked (${vaultEntries.length} encrypted entries verified via AES-256-GCM).`
+          : 'New local AES-256-GCM vault initialized. Add an entry to seal it.';
+        showToast('Credential vault unlocked!', 'success');
+      } catch {
+        st.className = 'mc-file-status err';
+        st.textContent = 'Authentication failed: wrong master passphrase.';
+        showToast('Wrong master passphrase', 'error');
+      }
+    });
+
+    $('lv-lock-btn')?.addEventListener('click', () => {
+      unlockedMaster = null;
+      vaultEntries = [];
+      $('lv-body').style.display = 'none';
+      $('lv-lock-btn').style.display = 'none';
+      $('lv-unlock-btn').style.display = 'inline-block';
+      $('lv-master').disabled = false;
+      $('lv-master').value = '';
+      $('lv-list').innerHTML = '';
+      $('lv-status').className = 'mc-file-status';
+      $('lv-status').textContent = 'Vault locked and cleared from memory.';
+      showToast('Vault locked', 'info');
+    });
+
+    $('lv-use-gen')?.addEventListener('click', () => {
+      if ($('pg-output').value) $('lv-pass').value = $('pg-output').value;
+    });
+
+    $('lv-add-btn')?.addEventListener('click', async () => {
+      if (!unlockedMaster) return;
+      const title = $('lv-title').value.trim();
+      const username = $('lv-user').value.trim();
+      const password = $('lv-pass').value;
+      if (!title || !password) { showToast('Enter service title and password', 'error'); return; }
+      vaultEntries.unshift({ id: String(Date.now()), title, username, password });
+      await persistVault();
+      $('lv-title').value = ''; $('lv-user').value = ''; $('lv-pass').value = '';
+      renderVaultEntries();
+      $('lv-status').textContent = `Saved & sealed ${vaultEntries.length} entry(ies) with AES-256-GCM.`;
+      showToast('Credential encrypted & saved locally!', 'success');
+    });
+
+    $('lv-list')?.addEventListener('click', async e => {
+      const copyBtn = e.target.closest('[data-lv-copy]');
+      if (copyBtn) {
+        const found = vaultEntries.find(x => x.id === copyBtn.dataset.lvCopy);
+        if (found) { navigator.clipboard.writeText(found.password); showToast(`Copied password for ${found.title}`, 'success'); }
+        return;
+      }
+      const delBtn = e.target.closest('[data-lv-del]');
+      if (delBtn) {
+        vaultEntries = vaultEntries.filter(x => x.id !== delBtn.dataset.lvDel);
+        await persistVault();
+        renderVaultEntries();
+        showToast('Entry removed and vault re-sealed', 'info');
+      }
+    });
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -2223,6 +2403,8 @@
       { icon: '🧬', title: 'Binary Hex Dump, Magic-Byte & Entropy Heatmap', cat: 'Forensics', run: () => { navigateToSection('forensics'); document.querySelector('#for-mode-tabs .cat-btn[data-for-mode="hex"]')?.click(); } },
       { icon: '🧩', title: 'Shamir Secret Sharing (GF256 K-of-N)', cat: 'Vault', run: () => navigateToSection('vault') },
       { icon: '🌱', title: 'BIP-39 Mnemonic Seed & BIP-32 Root Lab', cat: 'Vault', run: () => { navigateToSection('vault'); document.querySelector('#vault-mode-tabs .cat-btn[data-vault-mode="bip39"]')?.click(); } },
+      { icon: '⏱️', title: 'TOTP 2FA Live Authenticator (RFC 6238)', cat: 'Vault', run: () => { navigateToSection('vault'); document.querySelector('#vault-mode-tabs .cat-btn[data-vault-mode="totp"]')?.click(); } },
+      { icon: '🔐', title: 'Password Generator & AES-256-GCM Local Vault', cat: 'Vault', run: () => { navigateToSection('vault'); document.querySelector('#vault-mode-tabs .cat-btn[data-vault-mode="passlab"]')?.click(); } },
       { icon: '📜', title: 'Operation History', cat: 'Section', run: () => navigateToSection('history') }
     ];
     for (const [cat, algos] of Object.entries(CipherEngine.algorithms)) {

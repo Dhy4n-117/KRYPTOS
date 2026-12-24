@@ -1574,6 +1574,8 @@
             <div class="cipher-categories" id="vault-mode-tabs">
                 <button class="cat-btn active" data-vault-mode="sss"><span class="cat-icon">🧩</span><span>Shamir Secret Sharing</span></button>
                 <button class="cat-btn" data-vault-mode="bip39"><span class="cat-icon">🌱</span><span>BIP-39 Seed Lab</span></button>
+                <button class="cat-btn" data-vault-mode="totp"><span class="cat-icon">⏱️</span><span>TOTP 2FA</span></button>
+                <button class="cat-btn" data-vault-mode="passlab"><span class="cat-icon">🔐</span><span>Password &amp; Vault</span></button>
             </div>
 
             <!-- Vault Mode 1: Shamir's Secret Sharing -->
@@ -1664,6 +1666,110 @@
                 </div>
                 <div class="pki-kv-grid" id="bip39-seed-out" style="display:none"></div>
             </div>
+
+            <!-- Vault Mode 3: TOTP 2FA Authenticator (RFC 6238) -->
+            <div class="vault-pane" id="vault-pane-totp">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="totp-secret">Base32 Secret or otpauth:// URI</label>
+                        <div class="mc-input-row">
+                            <input type="text" id="totp-secret" value="JBSWY3DPEHPK3PXP" placeholder="Base32 secret or otpauth://totp/..." spellcheck="false">
+                            <button type="button" id="totp-gen-secret" class="mini-btn" title="Generate Random Base32 Secret">🎲</button>
+                        </div>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="totp-algo">HMAC Algorithm</label>
+                        <select id="totp-algo">
+                            <option value="SHA-1" selected>SHA-1 (Standard)</option>
+                            <option value="SHA-256">SHA-256</option>
+                            <option value="SHA-512">SHA-512</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="totp-digits">Digits / Period</label>
+                        <div class="mc-input-row">
+                            <select id="totp-digits">
+                                <option value="6" selected>6 digits</option>
+                                <option value="8">8 digits</option>
+                            </select>
+                            <input type="number" id="totp-period" min="10" max="120" value="30" style="width:76px" title="Period (seconds)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="totp-display-card spotlight-card">
+                    <div class="totp-code-row">
+                        <div>
+                            <span class="section-eyebrow" id="totp-meta-label">RFC 6238 LIVE CODE · SHA-1 · 30s</span>
+                            <div class="totp-code" id="totp-code-value">--- ---</div>
+                        </div>
+                        <button id="totp-copy-btn" class="run-btn">Copy Code</button>
+                    </div>
+                    <div class="bf-progress-track" style="margin-top:12px">
+                        <div class="bf-progress-fill" id="totp-timer-bar" style="width:100%"></div>
+                    </div>
+                    <div class="totp-footer-row">
+                        <span class="char-count" id="totp-timer-text">Refreshes in 30s</span>
+                        <span class="char-count" id="totp-uri-preview"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vault Mode 4: Password Generator Lab & AES-256-GCM Local Vault -->
+            <div class="vault-pane" id="vault-pane-passlab">
+                <div class="pki-dual-grid" style="margin-bottom:18px">
+                    <div class="mc-file-card spotlight-card">
+                        <div class="panel-header" style="padding:0 0 12px"><h3><span class="header-dot"></span>CSPRNG Password &amp; Diceware Generator</h3></div>
+                        <div class="mc-config-bar" style="padding:14px;margin-bottom:0">
+                            <div class="key-input-group">
+                                <label for="pg-len">Length (<span id="pg-len-val">22</span> chars)</label>
+                                <input type="range" id="pg-len" min="8" max="64" value="22">
+                            </div>
+                            <div class="key-input-group">
+                                <label>Options</label>
+                                <div class="bf-filters">
+                                    <label class="bf-checkbox"><input type="checkbox" id="pg-upper" checked>A-Z</label>
+                                    <label class="bf-checkbox"><input type="checkbox" id="pg-lower" checked>a-z</label>
+                                    <label class="bf-checkbox"><input type="checkbox" id="pg-digits" checked>0-9</label>
+                                    <label class="bf-checkbox"><input type="checkbox" id="pg-symbols" checked>!@#</label>
+                                    <label class="bf-checkbox"><input type="checkbox" id="pg-noamb">No 0O1lI</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pki-action-row">
+                            <button id="pg-gen-btn" class="process-btn"><span class="process-text">GENERATE PASSWORD</span></button>
+                            <button id="pg-dice-btn" class="run-btn pki-sec-btn">Diceware (6 Words)</button>
+                        </div>
+                        <div class="mc-input-row">
+                            <input type="text" id="pg-output" readonly placeholder="Generated secret..." style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--accent-cyan);padding:11px 14px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:0.88rem">
+                            <button id="pg-copy-btn" class="run-btn">Copy</button>
+                        </div>
+                        <span class="char-count" id="pg-entropy-label">—</span>
+                    </div>
+
+                    <div class="mc-file-card spotlight-card">
+                        <div class="panel-header" style="padding:0 0 12px"><h3><span class="header-dot output"></span>Local AES-256-GCM Credential Vault</h3></div>
+                        <div class="mc-input-row">
+                            <input type="password" id="lv-master" placeholder="Master vault passphrase..." autocomplete="off" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-primary);padding:9px 12px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:0.8rem">
+                            <button id="lv-unlock-btn" class="run-btn">Unlock</button>
+                            <button id="lv-lock-btn" class="run-btn danger" style="display:none">Lock</button>
+                        </div>
+                        <div id="lv-body" style="display:none;flex-direction:column;gap:10px">
+                            <div class="mc-input-row">
+                                <input type="text" id="lv-title" placeholder="Service (e.g. GitHub)" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-primary);padding:8px 10px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:0.78rem">
+                                <input type="text" id="lv-user" placeholder="Username" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-primary);padding:8px 10px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:0.78rem">
+                            </div>
+                            <div class="mc-input-row">
+                                <input type="text" id="lv-pass" placeholder="Password (or click Use Gen)" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-primary);padding:8px 10px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:0.78rem">
+                                <button id="lv-use-gen" class="mini-btn" title="Pull from Generator">⬅️</button>
+                                <button id="lv-add-btn" class="run-btn">Save Entry</button>
+                            </div>
+                            <div class="history-list" id="lv-list" style="max-height:220px;overflow-y:auto"></div>
+                        </div>
+                        <div class="mc-file-status" id="lv-status">Vault is locked. All entries are sealed with AES-256-GCM before touching localStorage.</div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- ==================== HISTORY SECTION ==================== -->
@@ -1733,6 +1839,7 @@
     <script src="cryptanalysis.js"></script>
     <script src="forensics.js"></script>
     <script src="sss.js"></script>
+    <script src="totp-vault.js"></script>
     <script src="bruteforce.js"></script>
     <script src="app.js"></script>
 </body>
