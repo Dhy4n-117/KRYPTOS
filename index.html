@@ -80,6 +80,10 @@
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
                     <span class="nav-label">Forensics</span>
                 </button>
+                <button class="nav-btn" data-section="vault" id="nav-vault">
+                    <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9V7m0 10v-2m3-3h2M7 12h2"/></svg>
+                    <span class="nav-label">Vault</span>
+                </button>
                 <button class="nav-btn" data-section="cipher" id="nav-cipher">
                     <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                     <span class="nav-label">Ciphers</span>
@@ -1557,6 +1561,111 @@
             </div>
         </section>
 
+        <!-- ==================== VAULT, SEEDS & AUTH LAB SECTION ==================== -->
+        <section id="section-vault" class="section">
+            <div class="section-hero">
+                <div>
+                    <span class="section-eyebrow">SECRET MANAGEMENT &amp; SEED LAB</span>
+                    <h2>🗝️ Secret Sharing, BIP-39 Seeds &amp; Vault</h2>
+                    <p class="section-desc">Split secrets across threshold shares over GF(256), derive BIP-39 / BIP-32 master seeds, and manage local credentials 100% client-side.</p>
+                </div>
+            </div>
+
+            <div class="cipher-categories" id="vault-mode-tabs">
+                <button class="cat-btn active" data-vault-mode="sss"><span class="cat-icon">🧩</span><span>Shamir Secret Sharing</span></button>
+                <button class="cat-btn" data-vault-mode="bip39"><span class="cat-icon">🌱</span><span>BIP-39 Seed Lab</span></button>
+            </div>
+
+            <!-- Vault Mode 1: Shamir's Secret Sharing -->
+            <div class="vault-pane active" id="vault-pane-sss">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="sss-total">Total Shares (N)</label>
+                        <input type="number" id="sss-total" min="2" max="20" value="5">
+                    </div>
+                    <div class="key-input-group">
+                        <label for="sss-threshold">Threshold Required (K)</label>
+                        <input type="number" id="sss-threshold" min="2" max="20" value="3">
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <div class="pki-action-row">
+                            <button id="sss-split-btn" class="process-btn">
+                                <span class="process-text">SPLIT SECRET</span>
+                                <span class="process-icon">🧩</span>
+                            </button>
+                            <button id="sss-combine-btn" class="run-btn pki-sec-btn">Reconstruct</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pki-dual-grid">
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header"><h3><span class="header-dot"></span>Master Secret (Input / Reconstructed)</h3></div>
+                        <textarea id="sss-secret" placeholder="Enter a secret key, recovery phrase, or passphrase to split into K-of-N shares..." spellcheck="false"></textarea>
+                    </div>
+                    <div class="workbench-panel spotlight-card">
+                        <div class="panel-header">
+                            <h3><span class="header-dot output"></span>Shares (One per line · KSSS1-K-X-HEX)</h3>
+                            <div class="panel-actions">
+                                <button id="sss-copy-btn" class="mini-btn" title="Copy Shares">📋</button>
+                            </div>
+                        </div>
+                        <textarea id="sss-shares" placeholder="Generated shares appear here — paste any K shares here and click Reconstruct..." spellcheck="false"></textarea>
+                    </div>
+                </div>
+                <div class="compare-result" id="sss-status"></div>
+            </div>
+
+            <!-- Vault Mode 2: BIP-39 / BIP-32 Seed Lab -->
+            <div class="vault-pane" id="vault-pane-bip39">
+                <div class="mc-config-bar spotlight-card">
+                    <div class="key-input-group">
+                        <label for="bip39-bits">Entropy Strength</label>
+                        <select id="bip39-bits">
+                            <option value="128" selected>128-bit (12 words · 4-bit checksum)</option>
+                            <option value="160">160-bit (15 words · 5-bit checksum)</option>
+                            <option value="192">192-bit (18 words · 6-bit checksum)</option>
+                            <option value="256">256-bit (24 words · 8-bit checksum)</option>
+                        </select>
+                    </div>
+                    <div class="key-input-group">
+                        <label for="bip39-entropy">Raw Entropy (Hex)</label>
+                        <div class="mc-input-row">
+                            <input type="text" id="bip39-entropy" placeholder="32 or 64 hex chars..." spellcheck="false">
+                            <button type="button" id="bip39-gen-ent" class="mini-btn" title="Generate CSPRNG Entropy">🎲</button>
+                        </div>
+                    </div>
+                    <div class="key-input-group pki-btn-col">
+                        <label>&nbsp;</label>
+                        <button id="bip39-inspect-ent" class="run-btn" style="padding:11px 16px;border-radius:var(--radius-sm)">Inspect Entropy &amp; Checksum</button>
+                    </div>
+                </div>
+                <div class="pki-kv-grid" id="bip39-ent-out" style="display:none;margin-bottom:18px"></div>
+
+                <div class="hash-input-area spotlight-card" style="margin-bottom:18px">
+                    <div class="panel-header">
+                        <h3><span class="header-dot hash"></span>BIP-39 Mnemonic → 512-bit Seed &amp; BIP-32 Root Key</h3>
+                        <div class="panel-actions">
+                            <button id="bip39-sample-btn" class="mini-btn" title="Load official BIP-39 test vector">💡</button>
+                        </div>
+                    </div>
+                    <textarea id="bip39-mnemonic" placeholder="Enter 12 or 24-word BIP-39 mnemonic phrase..." spellcheck="false"></textarea>
+                    <div style="padding:0 18px 14px">
+                        <div class="key-input-group">
+                            <label for="bip39-pass">Optional BIP-39 Passphrase (25th word)</label>
+                            <input type="text" id="bip39-pass" placeholder="Leave blank or enter optional passphrase (e.g. TREZOR)..." spellcheck="false">
+                        </div>
+                    </div>
+                    <button id="bip39-derive-btn" class="process-btn hash-process">
+                        <span class="process-text">DERIVE BIP-39 SEED &amp; BIP-32 ROOT</span>
+                        <span class="process-icon">🌱</span>
+                    </button>
+                </div>
+                <div class="pki-kv-grid" id="bip39-seed-out" style="display:none"></div>
+            </div>
+        </section>
+
         <!-- ==================== HISTORY SECTION ==================== -->
         <section id="section-history" class="section">
             <div class="history-header">
@@ -1623,6 +1732,7 @@
     <script src="hashing.js"></script>
     <script src="cryptanalysis.js"></script>
     <script src="forensics.js"></script>
+    <script src="sss.js"></script>
     <script src="bruteforce.js"></script>
     <script src="app.js"></script>
 </body>

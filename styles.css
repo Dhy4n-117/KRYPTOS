@@ -1683,6 +1683,10 @@ textarea::placeholder { color: var(--text-muted); }
 .compare-result.match { display: block; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--accent-green); }
 .compare-result.no-match { display: block; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.35); color: var(--accent-red); }
 
+/* ===== VAULT, SSS & BIP-39 ===== */
+.vault-pane { display: none; }
+.vault-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }
+
 /* ===== FORENSICS & STEGANOGRAPHY (PHASE 6) ===== */
 .for-pane { display: none; }
 .for-pane.active { display: block; animation: sectionReveal 0.35s var(--ease-spring) both; }

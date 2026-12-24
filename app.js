@@ -2032,6 +2032,104 @@
     $('hex-next-btn').addEventListener('click', () => { if (loadedBinBytes && hexOffset + HEX_PAGE < loadedBinBytes.length) { hexOffset += HEX_PAGE; renderHexPage(); } });
   }
 
+  // ===== SHAMIR SECRET SHARING & BIP-39 SEED LAB =====
+  if (typeof SecretSeedLab !== 'undefined' && $('section-vault')) {
+    document.querySelectorAll('#vault-mode-tabs .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#vault-mode-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.vault-pane').forEach(p => p.classList.remove('active'));
+        $('vault-pane-' + btn.dataset.vaultMode)?.classList.add('active');
+      });
+    });
+
+    // Shamir Secret Sharing
+    const sssStatus = $('sss-status');
+    $('sss-split-btn')?.addEventListener('click', () => {
+      try {
+        const secret = $('sss-secret').value;
+        const n = parseInt($('sss-total').value, 10);
+        const k = parseInt($('sss-threshold').value, 10);
+        const shares = SecretSeedLab.splitSecret(secret, n, k);
+        $('sss-shares').value = shares.join('\n');
+        sssStatus.className = 'compare-result match';
+        sssStatus.textContent = `Split secret into ${n} shares over GF(256). Any ${k} shares reconstruct the original secret; ${k - 1} shares reveal zero information.`;
+        showToast(`Generated ${n} Shamir shares (${k}-of-${n})`, 'success');
+      } catch (e) {
+        sssStatus.className = 'compare-result no-match';
+        sssStatus.textContent = e.message;
+        showToast(e.message, 'error');
+      }
+    });
+
+    $('sss-combine-btn')?.addEventListener('click', () => {
+      try {
+        const res = SecretSeedLab.combineShares($('sss-shares').value);
+        $('sss-secret').value = res.text;
+        sssStatus.className = 'compare-result match';
+        sssStatus.textContent = `Reconstructed secret (${res.bytes.length} bytes) from ${res.usedShares} shares using Lagrange interpolation at x=0.`;
+        showToast('Secret reconstructed!', 'success');
+      } catch (e) {
+        sssStatus.className = 'compare-result no-match';
+        sssStatus.textContent = e.message;
+        showToast(e.message, 'error');
+      }
+    });
+
+    $('sss-copy-btn')?.addEventListener('click', () => {
+      if ($('sss-shares').value) { navigator.clipboard.writeText($('sss-shares').value); showToast('Shares copied!', 'success'); }
+    });
+
+    // BIP-39 Entropy & Seed Derivation
+    async function renderBip39Entropy(info) {
+      const out = $('bip39-ent-out');
+      out.style.display = 'grid';
+      out.innerHTML = `
+        <div class="pki-kv"><div class="pki-kv-label">Entropy Size &amp; Word Count</div><div class="pki-kv-val ok">${info.entropyBits}-bit -> ${info.wordCount} BIP-39 words</div></div>
+        <div class="pki-kv"><div class="pki-kv-label">SHA-256 Checksum Bits</div><div class="pki-kv-val">${escapeHtml(info.checksumBits)} (${info.checksumBits.length} bits)</div></div>
+        <div class="pki-kv full"><div class="pki-kv-label">11-Bit BIP-39 Wordlist Indices (0-2047)</div><div class="pki-kv-val">[${info.wordIndices.join(', ')}]</div></div>
+      `;
+    }
+
+    $('bip39-gen-ent')?.addEventListener('click', async () => {
+      const bits = parseInt($('bip39-bits').value, 10) || 128;
+      const info = await SecretSeedLab.generateBip39Entropy(bits);
+      $('bip39-entropy').value = info.entropyHex;
+      renderBip39Entropy(info);
+      showToast(`Generated ${bits}-bit CSPRNG entropy`, 'info');
+    });
+
+    $('bip39-inspect-ent')?.addEventListener('click', async () => {
+      try {
+        const info = await SecretSeedLab.inspectBip39Entropy($('bip39-entropy').value);
+        renderBip39Entropy(info);
+        showToast('BIP-39 entropy checksum verified', 'success');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+
+    $('bip39-sample-btn')?.addEventListener('click', () => {
+      $('bip39-mnemonic').value = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+      $('bip39-pass').value = 'TREZOR';
+      showToast('Loaded official BIP-39 test vector', 'info');
+    });
+
+    $('bip39-derive-btn')?.addEventListener('click', async () => {
+      try {
+        const res = await SecretSeedLab.mnemonicToSeed($('bip39-mnemonic').value, $('bip39-pass').value);
+        const out = $('bip39-seed-out');
+        out.style.display = 'grid';
+        out.innerHTML = `
+          <div class="pki-kv"><div class="pki-kv-label">Word Count</div><div class="pki-kv-val ${res.validWordCount ? 'ok' : ''}">${res.wordCount} words (${res.validWordCount ? 'standard BIP-39 length' : 'non-standard length'})</div></div>
+          <div class="pki-kv"><div class="pki-kv-label">KDF Parameters</div><div class="pki-kv-val">PBKDF2-HMAC-SHA512 · 2048 iter</div></div>
+          <div class="pki-kv full"><div class="pki-kv-label">512-Bit BIP-39 Master Seed</div><div class="pki-kv-val ok">${escapeHtml(res.seedHex)}</div></div>
+          <div class="pki-kv full"><div class="pki-kv-label">BIP-32 Master Private Key (IL)</div><div class="pki-kv-val">${escapeHtml(res.masterPrivateKeyHex)}</div></div>
+          <div class="pki-kv full"><div class="pki-kv-label">BIP-32 Master Chain Code (IR)</div><div class="pki-kv-val">${escapeHtml(res.masterChainCodeHex)}</div></div>
+        `;
+        showToast('Derived BIP-39 seed & BIP-32 root!', 'success');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+  }
+
   // ===== MOUSE-TRACKING SPOTLIGHT GLOW =====
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
@@ -2123,6 +2221,8 @@
       { icon: '🖼️', title: 'PNG LSB Steganography (AES-GCM Optional)', cat: 'Forensics', run: () => navigateToSection('forensics') },
       { icon: '🔬', title: 'Image Bit-Plane Visualizer (LSB → MSB)', cat: 'Forensics', run: () => { navigateToSection('forensics'); document.querySelector('#for-mode-tabs .cat-btn[data-for-mode="bitplane"]')?.click(); } },
       { icon: '🧬', title: 'Binary Hex Dump, Magic-Byte & Entropy Heatmap', cat: 'Forensics', run: () => { navigateToSection('forensics'); document.querySelector('#for-mode-tabs .cat-btn[data-for-mode="hex"]')?.click(); } },
+      { icon: '🧩', title: 'Shamir Secret Sharing (GF256 K-of-N)', cat: 'Vault', run: () => navigateToSection('vault') },
+      { icon: '🌱', title: 'BIP-39 Mnemonic Seed & BIP-32 Root Lab', cat: 'Vault', run: () => { navigateToSection('vault'); document.querySelector('#vault-mode-tabs .cat-btn[data-vault-mode="bip39"]')?.click(); } },
       { icon: '📜', title: 'Operation History', cat: 'Section', run: () => navigateToSection('history') }
     ];
     for (const [cat, algos] of Object.entries(CipherEngine.algorithms)) {
